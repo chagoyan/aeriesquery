@@ -1,0 +1,314 @@
+const { chromium } = require('playwright');
+const path = require('path');
+const url = 'file://' + path.resolve(__dirname, '../dist/index.html');
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(url);
+  const box = page.locator('#query-box');
+  const chip = (panel, code) => page.locator(`[data-panel="${panel}"] button:has(.chip-code:text-is("${code}"))`).first();
+  const run = () => page.getByRole('button', { name: 'Run', exact: true }).click();
+  const gridText = async () => (await page.locator('.grid').innerText()).replace(/\s+/g, ' ');
+  const closeDlg = () => page.locator('.dialog.results .dialog-head button').click();
+
+  ok(await page.locator('.banner').isVisible(), 'banner visible on Practice');
+
+  // typed
+  await box.fill('LIST STU LN GR BY GR DESC IF GR >= 11');
+  await run();
+  await page.waitForSelector('.grid');
+  const typed = await gridText();
+  const typedCount = await page.locator('.grid tbody tr').count();
+  await closeDlg();
+  ok(await box.inputValue() === 'LIST STU LN GR BY GR DESC IF GR >= 11', 'closing results leaves query unchanged');
+
+  // clicked
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  ok((await box.inputValue()) === '', 'New clears the box');
+  await chip('commands', 'LIST').click();
+  await chip('tables', 'STU').click().catch(async () => { await page.locator('[data-panel="tables"] button:has(.chip-code:text-is("STU"))').first().click(); });
+  for (const f of ['LN', 'GR']) await page.locator(`[data-panel="fields"] button:has(.chip-code:text-is("${f}"))`).first().click();
+  await chip('sort', 'BY').click();
+  await page.locator(`[data-panel="fields"] button:has(.chip-code:text-is("GR"))`).first().click();
+  await chip('sort', '^').click();
+  await chip('filter', 'IF').click();
+  await page.locator(`[data-panel="fields"] button:has(.chip-code:text-is("GR"))`).first().click();
+  await chip('comparison', '>=').click();
+  await box.press('End');
+  await page.keyboard.type('11');
+  const built = await box.inputValue();
+  console.log('   click-built text:', JSON.stringify(built));
+  await run();
+  await page.waitForSelector('.grid');
+  const clicked = await gridText();
+  const clickedCount = await page.locator('.grid tbody tr').count();
+  ok(clickedCount === typedCount && typedCount > 0, `typed and clicked row counts match (${typedCount} vs ${clickedCount})`);
+  ok(built.trim().replace(/\s+/g, ' ').replace(/\^/, 'DESC') === 'LIST STU LN GR BY GR DESC IF GR >= 11' && clicked === typed, 'typed and clicked grids identical');
+  await closeDlg();
+
+  // status line wording
+  await box.fill('');
+  ok((await page.getByTestId('status-line').innerText()).includes('Enter Command'), 'empty status: Aeries wording "Enter Command"');
+  await box.fill('LIST ');
+  await box.press('End');
+  ok((await page.getByTestId('status-line').innerText()).includes('Enter table code'), 'after command: "Enter table code"');
+  await box.fill('LIST STU ');
+  await box.press('End');
+  const st = await page.getByTestId('status-line').innerText();
+  ok(/Enter related table code/.test(st) && /Aeries wording/.test(st), 'after table: related table wording tagged Aeries');
+
+  // not simulated items
+  await page.locator('[data-panel="math"] button').first().click({ force: true });
+  ok(/Not simulated/i.test(await page.locator('.note').innerText()), 'math item shows Not simulated');
+
+  // invalid table + empty result messages
+  await box.fill('LIST XYZ');
+  await run();
+  ok(/Invalid table code/.test(await page.locator('.diags').innerText()), 'Invalid table code message');
+  await box.fill('LIST STU LN IF LN = "ZZZZ"');
+  await run();
+  ok(/does not return any data/.test(await page.locator('.diags').innerText()) && !(await page.locator('.dialog.results').count()), 'zero rows shows message, no dialog');
+
+  // glued token
+  await box.fill('LIST STU LN IF GR=12');
+  await run();
+  ok(/space/i.test(await page.locator('.diags').innerText()), 'glued token diagnostic');
+
+  // header sort / filter
+  await box.fill('LIST STU LN GR');
+  await run();
+  await page.waitForSelector('.grid');
+  const firstBefore = await page.locator('.grid tbody tr').first().innerText();
+  await page.locator('.th-sort').first().click();
+  await page.locator('.th-sort').first().click();
+  const firstDesc = await page.locator('.grid tbody tr').first().innerText();
+  ok(firstBefore !== firstDesc, 'header sort changes displayed order');
+  await page.locator('[aria-label="Filter GR"]').click();
+  await page.locator('.filter-pop input').fill('12');
+  await page.locator('.filter-pop button[type="submit"]').click();
+  const cells = await page.locator('.grid tbody tr td:nth-child(2)').allInnerTexts();
+  ok(cells.length > 0 && cells.every((c) => c.includes('12')), 'column filter limits displayed rows');
+  await page.keyboard.press('Escape');
+  if (await page.locator('.dialog.results').count()) await closeDlg();
+
+  // save / load
+  await box.fill('LIST STU ID LN');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('.save-form input').fill('mine');
+  await page.locator('.save-form button[type="submit"], .save-form button').first().click();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  await page.locator('.saved-list').getByRole('button', { name: /load/i }).first().click();
+  ok((await box.inputValue()) === 'LIST STU ID LN', 'save then load restores text');
+
+  // Phase 3 is locked until exercises 1 to 9 pass
+  await box.fill('KEEP STU IF GR = 12');
+  await run();
+  await page.waitForSelector('.diags:has-text("practice mode")'); ok((await page.locator('[data-testid="filter-banner"]').count()) === 0, 'KEEP is locked before exercises 1 to 9');
+  await page.locator('[data-panel="commands"] button:has(.chip-code:text-is("KEEP"))').first().click({ force: true });
+  ok(/Finish exercises 1 to 9/.test(await page.locator('.note').innerText()), 'locked KEEP chip explains the unlock');
+
+  // every exercise via example solution
+  await page.getByRole('button', { name: /Reset exercise progress/ }).click();
+  let guard = 0;
+  const seen = new Set();
+  while (guard++ < 40) {
+    const title = await page.locator('.ex-detail h3').innerText();
+    const solBtn = page.getByRole('button', { name: 'Show example solution' });
+    if (!(await solBtn.count()) && (await page.locator('.question').count())) {
+      // A question-only step (exercise 11 step 2): open the analysis panel first, then answer.
+      await page.getByTestId('open-analysis').click();
+      await page.waitForSelector('[data-testid="analysis-table"]');
+      await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
+      const n2 = await page.locator('.question input[type=radio]').count();
+      for (let i = 0; i < n2; i++) {
+        await page.locator('.question input[type=radio]').nth(i).check();
+        await page.getByRole('button', { name: 'Check answer' }).click();
+        if (!(await page.locator('.question .try').count())) break;
+      }
+      seen.add(title);
+      continue;
+    }
+    if (!(await solBtn.count())) {
+      const nxt = page.getByRole('button', { name: /^Next:/ });
+      if (await nxt.count()) { await nxt.click(); continue; }
+      break;
+    }
+    await solBtn.click();
+    const task = await page.locator('.step.current .step-task').innerText();
+    await page.getByRole('button', { name: 'Put it in the query box' }).click();
+    const cb = page.getByLabel('Include Inactive Students');
+    if (/Include Inactive Students ticked/i.test(task) !== (await cb.isChecked())) await cb.setChecked(/Include Inactive Students ticked/i.test(task));
+    await run();
+    if (await page.locator('.dialog.results').count()) await closeDlg();
+    if (await page.locator('.question').count()) {
+      // pick each option until correct
+      const n = await page.locator('.question input[type=radio]').count();
+      for (let i = 0; i < n; i++) {
+        await page.locator('.question input[type=radio]').nth(i).check();
+        await page.getByRole('button', { name: 'Check answer' }).click();
+        if (!(await page.locator('.question .try').count())) break;
+      }
+    }
+    seen.add(title);
+  }
+  console.log('   exercises completed:', [...seen].join(' | '));
+  const doneBadges = await page.locator('.ex-badge', { hasText: 'Done' }).count();
+  ok(doneBadges >= 11, `exercises marked Done: ${doneBadges}`);
+
+  // Phase 4: the capstone analysis panel
+  await page.locator('.ex-btn', { hasText: '90% attendance' }).click();
+  ok(/Not a paste-ready Aeries query/.test(await page.getByTestId('sim-label').innerText()), 'capstone is labeled as a simulator exercise');
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await box.fill('LIST STU GRD STU.ID STU.LN STU.FN GRD.PD GRD.CN GRD.M1 IF GRD.M1 = F');
+  await run();
+  await page.waitForSelector('.grid');
+  await closeDlg();
+  await page.getByTestId('open-analysis').click();
+  await page.waitForSelector('[data-testid="analysis-table"]');
+  const sum = await page.getByTestId('analysis-summary').innerText();
+  ok(/flagged/.test(sum), 'analysis summary: ' + sum.replace(/\s+/g, ' ').slice(0, 90));
+  ok((await page.getByTestId('analysis-warning').count()) === 0, 'no warning when the result is exactly the M1 = F records');
+  const tbl = (await page.getByTestId('analysis-table').innerText()).replace(/\s+/g, ' ');
+  ok(/n\/a \(0 days enrolled\)/.test(tbl), 'zero-enrolled student shows n/a (0 days enrolled)');
+  ok(/90\.0/.test(tbl), 'a student at exactly 90.0 appears');
+  const flaggedRows = await page.locator('[data-testid="analysis-table"] tr.flagged').count();
+  ok(flaggedRows >= 3, 'at least three students are flagged (' + flaggedRows + ')');
+  await page.getByLabel('Show only flagged students').check();
+  ok((await page.locator('[data-testid="analysis-table"] tbody tr').count()) === flaggedRows, 'only-flagged filter shows just the flagged rows');
+  if (process.env.SHOT_PANEL) await page.screenshot({ path: process.env.SHOT_PANEL });
+  const pageText = await page.locator('.dialog[aria-labelledby="analysis-title"]').innerText();
+  ok(/AHS\.EN/.test(pageText) && /Analytics/.test(pageText) && /updated nightly/.test(pageText) && /Not a paste-ready/.test(pageText), 'panel carries the AHS, nightly, Analytics and label notes');
+  await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
+  await box.fill('LIST STU GRD STU.ID STU.LN STU.FN GRD.PD GRD.CN GRD.M1 IF GRD.M1 : D');
+  await run();
+  await page.waitForSelector('.grid');
+  await closeDlg();
+  await page.getByTestId('open-analysis').click();
+  ok((await page.getByTestId('analysis-warning').count()) === 1, 'panel warns when the last result is not the F records');
+  await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
+
+  // Phase 3: KEEP and SKIP practice mode (unlocked now)
+  const rowsOf = async () => page.locator('.grid tbody tr').count();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  ok(/Type\s+KEEP STU IF/.test((await page.getByTestId('keep-skip-panel').innerText()).replace(/\s+/g, ' ')), 'mode panel unlocked');
+  await page.locator('[data-panel="commands"] button:has(.chip-code:text-is("KEEP"))').first().click();
+  ok((await box.inputValue()).startsWith('KEEP'), 'KEEP chip inserts the command');
+  await box.fill('KEEP STU IF GR = 12');
+  await run();
+  await page.waitForSelector('.grid');
+  ok(/KEEP added/.test(await page.getByTestId('preview-note').innerText()), 'KEEP run previews the kept students');
+  const keptRows = await rowsOf();
+  await closeDlg();
+  const banner = page.getByTestId('filter-banner');
+  ok(/kept/.test(await banner.innerText()) && /1 KEEP\/SKIP filter/.test(await banner.innerText()), 'banner says students are being kept');
+  await box.fill('LIST STU LN GR');
+  await run();
+  await page.waitForSelector('.grid');
+  ok((await rowsOf()) === keptRows, 'a later LIST sees only the kept students (' + keptRows + ')');
+  const grs = await page.locator('.grid tbody tr td:nth-child(2)').allInnerTexts();
+  ok(grs.every((g) => g === '12'), 'every listed student is in grade 12');
+  await closeDlg();
+  await page.getByRole('button', { name: 'Reference', exact: true }).click();
+  ok(await banner.isVisible(), 'banner stays visible on the Reference tab');
+  await page.getByRole('button', { name: 'Practice', exact: true }).click();
+  await box.fill('SKIP STU IF CU = 0');
+  await run();
+  await page.waitForSelector('.grid');
+  ok(/SKIP added/.test(await page.getByTestId('preview-note').innerText()), 'SKIP run previews the excluded students');
+  await closeDlg();
+  ok(/kept and skipped/.test(await banner.innerText()), 'banner says kept and skipped');
+  const hist = await page.getByTestId('filter-history').locator('li').allInnerTexts();
+  ok(hist.length === 2 && /^Kept/.test(hist[0]) && /^Skipped/.test(hist[1]), 'history is oldest first: ' + hist.join(' | '));
+  await page.getByRole('button', { name: 'Undo Last KEEP/SKIP' }).click();
+  ok((await page.getByTestId('filter-history').locator('li').count()) === 1, 'undo removes only the newest filter');
+  await box.fill('LIST STU LN GR IF GR = 12');
+  await run();
+  await page.waitForSelector('.grid');
+  await page.getByRole('button', { name: 'Keep Students' }).click();
+  ok(/Kept from results/.test((await page.getByTestId('filter-history').innerText())), 'Keep Students adds "Kept from results"');
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  ok((await box.inputValue()) === '' && (await banner.isVisible()), 'New clears the editor and leaves the filters');
+  await page.getByRole('button', { name: 'Reset', exact: true }).first().click();
+  ok((await page.locator('[data-testid="filter-banner"]').count()) === 0, 'Reset clears every filter and the banner');
+  await box.fill('LIST STU ID');
+  await run();
+  await page.waitForSelector('.grid');
+  ok((await rowsOf()) === 73, 'after Reset every active student is back (73)');
+  await closeDlg();
+
+  // Phase 2: two-table queries typed and clicked
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await box.fill('LIST STU GRD STU.LN STU.GR GRD.PD GRD.M1 IF GRD.M1 = F');
+  await run();
+  await page.waitForSelector('.grid');
+  const jt = await page.getByTestId('join-info').innerText();
+  ok(/grade record/.test(jt) && /students?/.test(jt), 'join info shows records and students: ' + jt.replace(/\s+/g, ' '));
+  const joinTyped = await gridText();
+  await closeDlg();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await chip('commands', 'LIST').click();
+  await page.locator('[data-panel="tables"] button:has(.chip-code:text-is("STU"))').first().click();
+  await page.locator('[data-panel="tables"] button:has(.chip-code:text-is("GRD"))').first().click();
+  const fieldBtn = (t, c) => page.locator('[data-panel="fields"] button:has(.chip-code:text-is("' + c + '"))').nth(t);
+  await page.locator('[data-panel="fields"] .row', { hasText: 'Last Name' }).first().click();
+  await page.locator('[data-panel="fields"] .row', { hasText: 'Grade' }).first().click();
+  await page.locator('[data-panel="fields"] .row', { hasText: 'Period' }).first().click();
+  await page.locator('[data-panel="fields"] .row', { hasText: 'Mark, marking period 1' }).first().click();
+  await chip('filter', 'IF').click();
+  await page.locator('[data-panel="fields"] .row', { hasText: 'Mark, marking period 1' }).first().click();
+  await chip('comparison', '=').click();
+  await box.press('End');
+  await page.keyboard.type('F');
+  const joinBuilt = await box.inputValue();
+  console.log('   click-built join text:', JSON.stringify(joinBuilt));
+  ok(joinBuilt.trim() === 'LIST STU GRD STU.LN STU.GR GRD.PD GRD.M1 IF GRD.M1 = F', 'click-built two-table text is qualified and in order');
+  await run();
+  await page.waitForSelector('.grid');
+  ok((await gridText()) === joinTyped, 'typed and clicked two-table grids identical');
+  await closeDlg();
+  await box.fill('LIST STU GRD LN');
+  await run();
+  ok(/needs its table in front/.test(await page.locator('.diags').innerText()), 'unqualified field message');
+  await box.fill('LIST GRD STU STU.LN');
+  await run();
+  ok(/Start the table path with STU/.test(await page.locator('.diags').innerText()), 'table order message');
+  await box.fill('LIST STU ATT STU.LN ATT.DT ATT.AL IF ATT.DT = 11/16/2026 AND ATT.AL = U');
+  await run();
+  await page.waitForSelector('.grid');
+  ok(/U = Unexcused/.test(await page.getByTestId('legend').innerText()), 'result legend explains codes');
+  await closeDlg();
+
+  // keyboard: Ctrl+Enter
+  await box.fill('LIST STU LN');
+  await box.focus();
+  await page.keyboard.press('Control+Enter');
+  ok(await page.locator('.dialog.results').count() === 1, 'Ctrl+Enter runs');
+  await closeDlg();
+
+  // reference tab
+  await page.getByRole('button', { name: 'Reference', exact: true }).click();
+  ok(await page.locator('.banner').isVisible(), 'banner visible on Reference');
+  ok(await page.locator('a[href^="https://support.aeries.com"]').count() >= 10, 'source URLs present');
+
+  // narrow viewport
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByRole('button', { name: 'Practice', exact: true }).click();
+  const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+  ok(sw <= 376, `no horizontal page scroll at 375px (scrollWidth ${sw})`);
+  await page.getByRole('button', { name: 'Reference', exact: true }).click();
+  const sw2 = await page.evaluate(() => document.documentElement.scrollWidth);
+  ok(sw2 <= 376, `no horizontal page scroll on Reference at 375px (scrollWidth ${sw2})`);
+
+  await page.screenshot({ path: process.env.SHOT || '/tmp/ref.png' });
+  ok(errors.length === 0, 'no console/page errors ' + errors.join(' ; '));
+  await browser.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+  process.exit(fails ? 1 : 0);
+})();

@@ -1,0 +1,76 @@
+import type { AhsRec, AhsRow, AttRec, ConRec, CseRec, FapRec, FlgRec, FofRec, Student, TstRec } from '../engine/types';
+
+/** The school year every AHS row carries. */
+export const AHS_YEAR = '2026-2027';
+
+const TARDY = new Set(['T', 'K', 'L']);
+const UNEXCUSED = new Set(['U', 'Q', 'R', 'A', 'B']);
+
+const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+/**
+ * Derives the Tier II tables from a student list and its attendance records, so every table agrees with the others.
+ * Everything is invented and deterministic (chosen by student number). AHS days enrolled and present come from the
+ * seeded history when a student has a row there; otherwise 76 days enrolled and the absences found in ATT.
+ * CSE and FOF rows have a blank exit date while the record is active. Pure.
+ */
+export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[] = []) {
+  const histBy = new Map(history.map((h) => [`${h.sc}\u0001${h.sn}`, h]));
+  const attBy = new Map<string, AttRec[]>();
+  for (const a of att) attBy.set(`${a.sc}\u0001${a.sn}`, [...(attBy.get(`${a.sc}\u0001${a.sn}`) ?? []), a]);
+
+  const ahs: AhsRow[] = [];
+  const cse: CseRec[] = [];
+  const fof: FofRec[] = [];
+  const fap: FapRec[] = [];
+  const con: ConRec[] = [];
+  const tst: TstRec[] = [];
+  const flg: FlgRec[] = [];
+  for (const s of students) {
+    const key = `${s.sc}\u0001${s.sn}`;
+    const mine = attBy.get(key) ?? [];
+    const tardies = mine.filter((a) => TARDY.has(a.al)).length;
+    const unexcused = mine.filter((a) => UNEXCUSED.has(a.al)).length;
+    const absences = mine.filter((a) => !TARDY.has(a.al)).length;
+    const h = histBy.get(key);
+    const en = h?.en ?? 76;
+    const pr = h?.pr ?? Math.max(0, en - absences);
+    const ab = en - pr;
+    const au = Math.min(ab, unexcused);
+    ahs.push({ sc: s.sc, sn: s.sn, yr: AHS_YEAR, scl: s.sc, en, pr, ab, ae: ab - au, au, td: tardies, su: mine.filter((a) => a.al === 'S').length });
+
+    // Contacts: one or two parents per student. Some have no email or no mobile phone. All values are invented.
+    const slug = s.ln.toLowerCase().replace(/[^a-z]/g, '');
+    const n2 = (s.sn % 1000).toString().padStart(4, '0');
+    con.push({ sc: s.sc, sn: s.sn, cd: 'P', rl: s.sn % 3 === 0 ? 'F' : 'M', em: s.sn % 7 === 0 ? '' : `parent.${slug}${s.sn % 10}@practice.invalid`, cp: s.sn % 5 === 0 ? '' : `555-${n2}`, tl: s.sn % 4 === 0 ? '' : `555-${(Number(n2) + 1000).toString().slice(-4)}`, pc: 'Y', or: 1 });
+    if (s.sn % 2 === 0) {
+      con.push({ sc: s.sc, sn: s.sn, cd: 'P', rl: s.sn % 3 === 0 ? 'M' : 'G', em: s.sn % 3 === 1 ? '' : `guardian.${slug}${s.sn % 10}@practice.invalid`, cp: `555-${(Number(n2) + 2000).toString().slice(-4)}`, tl: '', pc: 'N', or: 2 });
+    }
+    // Test scores: English learners (every fifth student) get a Summative ELPAC overall record (part 0, level 1 to 4) plus
+    // a listening part (3) record. Everyone else gets a CAASPP overall record.
+    if (s.sn % 5 === 1) {
+      const pl = 1 + (s.sn % 4);
+      tst.push({ sc: s.sc, sn: s.sn, id: 'ELPAC', pt: 0, pl, ss: 1400 + pl * 40 + (s.sn % 17), td: iso(2026, 4, 10) });
+      tst.push({ sc: s.sc, sn: s.sn, id: 'ELPAC', pt: 3, pl: Math.max(1, Math.min(4, pl + (s.sn % 3) - 1)), ss: 1380 + pl * 40 + (s.sn % 13), td: iso(2026, 4, 10) });
+    } else {
+      tst.push({ sc: s.sc, sn: s.sn, id: 'CAASPP', pt: 0, pl: 1 + (s.sn % 4), ss: 2400 + (s.sn % 300), td: iso(2026, 5, 6) });
+    }
+    // Medical alert flags: about one student in eight. The practice data carries no health details, only that a flag exists.
+    if (s.sn % 8 === 2) flg.push({ sc: s.sc, sn: s.sn, tc: 'M', tx: 'Medical alert on file', co: '' });
+
+    if (s.sn % 9 === 4 || s.sn % 17 === 6) {
+      const exited = s.sn % 9 !== 4;
+      cse.push({ sc: s.sc, sn: s.sn, di: [250, 280, 290, 310][s.sn % 4], ed: iso(2023, 9, 5 + (s.sn % 20)), xd: exited ? iso(2026, 6, 10) : '' });
+    }
+    if (s.sn % 11 === 3 || s.sn % 23 === 5) {
+      const exited = s.sn % 11 !== 3;
+      const m = 9 + (s.sn % 3);
+      const d = 1 + (s.sn % 27);
+      fof.push({ sc: s.sc, sn: s.sn, mt: ['A', 'I', 'R'][s.sn % 3], sd: iso(2025, m, d), ed: exited ? iso(2026, 5, 29) : '', md: iso(2025, m, d), rd: iso(2026, m, d) });
+      fap.push({ sc: s.sc, sn: s.sn, cd: '01', ac: 'Extended time on tests' });
+      if (s.sn % 2 === 0) fap.push({ sc: s.sc, sn: s.sn, cd: '02', ac: 'Seat near the teacher' });
+      if (s.sn % 3 === 0) fap.push({ sc: s.sc, sn: s.sn, cd: '03', ac: 'Short breaks during long tasks' });
+    }
+  }
+  return { ahs, cse, fof, fap, con, tst, flg };
+}

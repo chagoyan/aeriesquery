@@ -1,0 +1,298 @@
+import { useMemo, useState } from 'react';
+import { ABS_CODES, FIELDS_BY_TABLE, MATH_ITEMS, SPECIAL_ITEMS, STU_FIELDS, sourceLabel, TABLES } from '../engine/schema';
+import { COURSE_LIST, TEACHER_LIST } from '../data/courses';
+import type { SourceTag } from '../engine/types';
+import { LAB_TODAY } from '../data/helpers';
+import { isoToUs } from '../engine/schema';
+
+function SourceBadge({ tag }: { tag: SourceTag }) {
+  return <span className={`tag tag-${tag.toLowerCase()}`}>{sourceLabel(tag)}</span>;
+}
+
+const SYNTAX: { rule: string; tag: SourceTag; note?: string }[] = [
+  { rule: 'A query is: command, table, fields, BY sort fields, IF condition. Every entry is separated by a space.', tag: 'Official', note: 'Beginning Query, Advanced Query' },
+  { rule: 'LIST displays records. TOTAL counts them.', tag: 'Official', note: 'Beginning Query' },
+  { rule: 'With no BY, students sort by last name, then first name. Only active students appear unless Include Inactive Students is ticked.', tag: 'Official', note: 'Beginning Query' },
+  { rule: 'A student is active when STU.TG is blank. Aeries calls TG the Status field. The lab uses the code I for an inactive student.', tag: 'Official', note: 'Blank = active is documented. The code I is Simulator-assumed (the article gives no inactive code).' },
+  { rule: 'Comparison symbols: = # > >= < <= : ; (equals, not equal, greater, greater or equal, less, less or equal, contains, not contains).', tag: 'Official', note: 'Comparison panel on the Query screen' },
+  { rule: 'AND and OR join conditions, and parentheses group them. AND is applied before OR; parentheses override.', tag: 'Assumed', note: 'The Aeries articles show AND and OR but do not state precedence.' },
+  { rule: 'A blank value is written " " (a quoted space). A number or date is never blank.', tag: 'Official', note: 'Quoted blank appears in the Beginning Query examples. "Never blank" for numbers is Simulator-assumed.' },
+  { rule: 'Text in quotes is always text. Curly quotes are converted to straight quotes.', tag: 'Assumed' },
+  { rule: 'A bare word on the right of a symbol is a field code if it matches one in STU (so PG ; LN compares two fields), otherwise it is text. The lab shows a note when it makes that choice.', tag: 'Assumed', note: 'PG ; LN is an Aeries example; the word-resolution rule is the simulator’s.' },
+  { rule: 'Text comparisons ignore upper and lower case. Numbers compare as numbers and dates compare as dates, written MM/DD/YYYY.', tag: 'Assumed' },
+  { rule: 'BY accepts several fields. DESC, REV or ^ after a field reverses that field. Ties keep the default order (last name, first name).', tag: 'Official', note: 'Reverse keywords: Advanced Query. Tie order is Simulator-assumed.' },
+  { rule: 'TOTAL STU f1 f2 BY f1 f2 counts records for each combination. Every field must be in BY, in the same order.', tag: 'Official', note: 'Beginning Query, Intermediate Query' },
+  { rule: 'TOTAL STU with no fields and no BY gives one overall count. The count column is named Count.', tag: 'Assumed', note: 'The Aeries examples show TOTAL with fields; the no-field form and the column name are the simulator’s.' },
+  { rule: 'STU.NM shows "Last, First". STU.MI shows the first letter of the middle name. Neither can be used in TOTAL or after IF. Both NM and STU.NM are accepted.', tag: 'Official', note: 'Restrictions: Intermediate Query. Accepting both spellings, and the same limits for MI, are Simulator-assumed.' },
+  { rule: 'Date functions follow a date field: .DAY, .MONTH, .YEAR, and .YEARS (years from the date to today). They work in the field list and after IF, as in IF STU.BD.MONTH = 12. Date fields include STU.BD, ATT.DT, CSE.ED, CSE.XD and the FOF dates.', tag: 'Official', note: 'Intermediate Query and the user manual show IF STU.BD.MONTH = 12. Using them after BY and in TOTAL is Simulator-assumed. A date never entered counts as 0. The lab counts completed years as of a fixed today.' },
+  { rule: `"Today" is fixed at ${isoToUs(LAB_TODAY)} so age answers never change from one day to the next.`, tag: 'Assumed', note: 'Real Aeries uses the current date.' },
+  { rule: 'Result grid: click a column header to sort ascending, again for descending, again to clear. Each column has a Filter and a Clear. Results show 400 records per page.', tag: 'Official', note: 'Intermediate Query. The filter keeps rows containing the typed text (Simulator-assumed).' },
+  { rule: 'Table-qualified fields such as STU.LN are accepted in a single-table query.', tag: 'Assumed' },
+  { rule: 'A multi-table query is LIST or TOTAL, then STU, then related tables in order: LIST STU SEC MST CRS TCH ... Each table must relate to the one before it. STU relates to SEC, GRD, ATT, TCH, AHS, IDN, FOF, CON, TST and FLG; SEC to MST; MST to CRS and TCH; GRD to CRS and TCH; CRS to TCH; IDN to CSE; FOF to FAP. In Aeries the picker lists only tables related to the last table you chose.', tag: 'Official', note: 'Aeries Table Relations article: STU SEC MST CRS TCH works. The Aeries Grade Reporting and Medical queries use STU GRD CRS TCH, and the Scheduling queries use MST CRS TCH, so GRD to CRS and TCH, and CRS to TCH, are confirmed by examples. AHS, IDN, CSE, FOF and FAP chains come from the Attendance and Special Education articles.' },
+  { rule: 'When a chain breaks (LIST STU MST SEC ...), Aeries does not show an error: the query runs and says "Your query does not return any data!" The lab does the same and adds a note naming the table that does not relate.', tag: 'Official', note: 'The Table Relations article shows a broken chain returning that message.' },
+  { rule: 'A path can start at STU, MST, CRS or TCH (Aeries lets any table come first; LIST MST CRS TCH is a documented query). Starting at MST, CRS or TCH has no students in it: STU fields are rejected, one row is one section, and KEEP and SKIP stay STU only. From CRS the next table is MST (every section of the course); from TCH it is MST (the teacher\u2019s sections). Other first tables (SEC, GRD, ATT ...) are not simulated.', tag: 'Aeries-hosted', note: 'LIST MST CRS TCH and LIST CRS MST TCH appear in the Aeries Scheduling Queries article. Which joins work from each start is partly Simulator-assumed.' },
+  { rule: 'STU TCH links each student to their own teacher through the student\u2019s teacher number (STU.CU). A student whose CU is 0 has no teacher and gets no row. After a class table (MST or GRD) TCH is the class teacher instead.', tag: 'Aeries-hosted', note: 'STU TCH appears in many Aeries class-list and birthday-by-teacher queries; the STU.CU link is shown by the attendance query that compares ATT.TN with STU.CU.' },
+  { rule: 'STU AHS adds yearly attendance totals (EN days enrolled, PR present, AB absent, AU unexcused, TD tardies). STU TCH AHS also works. STU FOF lists 504 plans and STU FOF FAP adds the accommodations (one row each). CSE (special education) follows IDN: STU IDN CSE, or STU TCH IDN CSE. IDN is a link table with no fields in this lab; what it really is was not documented.', tag: 'Aeries-hosted', note: 'Chains copied from the Aeries Attendance and Special Education query articles. All IEP, 504 and attendance values here are invented.' },
+  { rule: 'STU CON lists the parents and guardians of each student (CON.EM email, CON.CP mobile phone, CON.TL telephone, CON.PC primary contact Y or N, CON.OR order, CON.RL relationship, CON.CD record type). STU TST lists test records; the Summative ELPAC overall level is TST.PL on the record with TST.ID = ELPAC and TST.PT = 0. STU FLG lists medical alert flags. For a Y or N column, list the students who have a record and treat everyone else as N.', tag: 'Aeries-hosted', note: 'CON fields come from the Aeries Contacts and ParentSquare mapping articles; TST.ID, PT, PL and SS from the Aeries Test Specific Information - ELPAC article; FLG from the Medical queries article. Which CON.CD code means parent, the TST.TD and FLG.TC meanings, and whether a flag is the right health Y/N are Simulator-assumed. All people, emails and phone numbers are invented.' },
+  { rule: 'NULL tests for a date that was never entered: FOF.ED = NULL finds active 504 plans, # NULL finds ended ones. A blank text value is still " ".', tag: 'Aeries-hosted', note: 'Aeries queries use both = NULL and = " ".' },
+  { rule: 'A question mark right after a code field (CSE.DI?, ATT.AL?, FOF.MT?, FAP.CD?, LF?) adds the description of the code. It works in the field list only, with no space before the ?.', tag: 'Aeries-hosted', note: 'ADS.CD?, ATT.CD? and similar appear in the Aeries query articles. Which fields have a code list here is Simulator-assumed.' },
+  { rule: 'Math goes between (( and )) in a LIST field list, with a space around every piece: (( 1.0 * AHS.PR / AHS.EN * 100 )). It supports + - * / and ( ). Two whole numbers divide to a whole number (SQL behavior), and a number written with a decimal point makes the result a decimal. Dividing by zero is an error, so queries add IF AHS.EN # 0. Math cannot be used after BY or IF or in TOTAL here.', tag: 'Aeries-hosted', note: 'The pattern comes from the Aeries attendance-percentage queries. Whole-number division and the exact error text are Simulator-assumed from SQL. CAST, LEFT and other SQL functions are not simulated.' },
+  { rule: 'MST.SM is the term. Aeries examples use F for the fall term. This lab uses Y (year-long), F (fall) and S (spring); which course gets which is invented.', tag: 'Assumed', note: 'MST.SM = F appears in Aeries Scheduling queries.' },
+  { rule: 'In a multi-table query every field is written with its table (STU.LN, GRD.M1, MST.PD) in the field list, after BY and after IF. A bare field code is rejected with the qualified spelling suggested.', tag: 'Official', note: 'Aeries documents qualified fields, but a few published examples omit them. Requiring them everywhere is a documented simplification (Simulator-assumed).' },
+  { rule: 'A related table joins to STU on school code plus student number, so a student number that two schools both use never matches across schools. A student with no related records gives no rows.', tag: 'Assumed', note: 'The pasted attendance SQL joins on school code plus student number (Secondary). The Aeries query articles name SN or ID as the link and do not mention school code.' },
+  { rule: 'One row is one grade record (GRD), one attendance record (ATT) or one class (SEC). SEC links to MST by section (SE); MST links to CRS by course (CN) and to TCH by teacher (TN); GRD carries its own course and teacher numbers. The results window shows the record count, and the student count when it differs. TOTAL STU GRD IF ... with no fields counts matching records.', tag: 'Assumed' },
+  { rule: 'Joined rows sort by student last name, then first name, then the first related table (GRD: period, course number, section; ATT: date, code; SEC: period, section). BY overrides this and ties keep that order.', tag: 'Assumed', note: 'Aeries does not document the default order for joined queries.' },
+  { rule: 'Include Inactive Students applies to the STU side of a multi-table query.', tag: 'Assumed' },
+  { rule: 'KEEP STU IF condition and SKIP STU IF condition (practice mode, unlocked after exercises 1 to 9). Run previews the matching students: KEEP shows the students kept, SKIP the students excluded. Filters stack, and every later LIST or TOTAL, including two-table queries, applies them to the STU side.', tag: 'Official', note: 'KEEP and SKIP page and Intermediate Query. One Aeries page says KEEP, SKIP and CHANGE are not available to teachers, while the KEEP and SKIP page lists no prerequisites; your own account may differ. Related tables after STU are not simulated (documented simplification).' },
+  { rule: 'A KEEP or SKIP that matches no student is not added. Undo Last KEEP/SKIP removes only the newest filter; Reset clears all; New clears the editor and leaves the filters. A banner stays visible while any filter is active. The history is not saved between reloads.', tag: 'Assumed', note: 'In Aeries, data on every screen stays limited until you reset.' },
+  { rule: 'The Keep Students bar above the results of a LIST STU creates a KEEP filter from those results, labeled "Kept from results". Aeries documents this bar and then redirects to the Student Profile page; the lab has no such page, so it stays here.', tag: 'Assumed', note: 'Intermediate Query article.' },
+  { rule: 'Capstone (exercise 11, a simulator exercise, not a paste-ready Aeries query): run a STU GRD query for F marks, then open the separate analysis panel. It counts distinct failing class records per student and shows days present, days enrolled, attendance percent and F count.', tag: 'Assumed', note: 'The panel is the simulator\u2019s own; Aeries has no such screen.' },
+  { rule: 'Attendance percent is days present divided by days enrolled, modeled on AHS.PR and AHS.EN. Official Aeries percentage queries use (( 1.0 * AHS.PR/AHS.EN * 100 )) and guard with IF AHS.EN # 0. The lab parses that math and has an AHS table (see the math rule above); it invents no attendance-percent field.', tag: 'Official', note: 'Attendance Queries and Attendance History articles. The seeded day counts are Simulator-assumed.' },
+  { rule: 'A student is flagged when attendance is at least 90.0% AND there are 2 or more F records. The unrounded ratio is compared, so 162/180 (90.0) is flagged, 161/180 (89.4) is not, and a value that only rounds up to 90.0 is not. Zero days enrolled shows \u201cn/a (0 days enrolled)\u201d and is never flagged.', tag: 'Assumed', note: 'The direction (regular attendance, several Fs) is the user\u2019s goal; the thresholds are Simulator-assumed.' },
+  { rule: 'By default an F means an F in marking period 1, as in exercise 8.', tag: 'Assumed' },
+  { rule: 'Real Aeries attendance percentages depend on how Attendance History is configured, which Aeries says should be updated nightly. Extended Student Fields based on attendance percentages depend on Analytics setup and ATT read permission.', tag: 'Official', note: 'Aeries attendance and extended-field articles.' },
+  { rule: 'Exercise checks ignore KEEP and SKIP filters, so a filter can never make a correct answer fail.', tag: 'Assumed' },
+  { rule: 'GRD.M1 and GRD.M2 are marks for marking periods 1 and 2: A, A-, B+, B, B-, C+, C, C-, D, F, I. GRD.M1 : A (contains) matches A and A-; GRD.M1 = A matches only A.', tag: 'Aeries-hosted', note: 'The D/F/I query-bank example uses :. The mark list is Simulator-assumed.' },
+  { rule: 'ATT.AL is the all-day attendance code (the Aeries attendance page names ATT.AL). ATT.DT is the attendance date, written MM/DD/YYYY and compared as a date. Period-attendance codes A0 to A9 give "Period attendance is not simulated."', tag: 'Official', note: 'ATT.AL and A0 to A9: Aeries attendance page. ATT.DT is from Aeries-hosted examples.' },
+  { rule: '"Invalid table code" and "Your query does not return any data!" use Aeries wording. Other messages use simulator wording and are labeled that way.', tag: 'Official', note: 'Beginning Query; Session 250 notes' },
+];
+
+const SOURCES: { name: string; url?: string; tag: SourceTag; note?: string }[] = [
+  { name: 'Beginning Query', url: 'https://support.aeries.com/support/solutions/articles/14000081220-beginning-query', tag: 'Official' },
+  { name: 'Intermediate Query', url: 'https://support.aeries.com/support/solutions/articles/14000081226-intermediate-query', tag: 'Official' },
+  { name: 'Advanced Query', url: 'https://support.aeries.com/support/solutions/articles/14000081422-advanced-query', tag: 'Official' },
+  { name: 'Aeries Table Relations', url: 'https://support.aeries.com/support/solutions/articles/14000081216-aeries-table-relations', tag: 'Official' },
+  { name: 'Database Definitions', url: 'https://support.aeries.com/support/solutions/articles/14000082552-database-definitions', tag: 'Official' },
+  { name: 'Query SKIP and KEEP Commands', url: 'https://support.aeries.com/support/solutions/articles/14000154686-query-skip-and-keep-commands', tag: 'Official', note: 'For the later KEEP and SKIP phase' },
+  { name: 'Query Save or Load', url: 'https://support.aeries.com/support/solutions/articles/14000081469-query-save-or-load', tag: 'Official' },
+  { name: 'Extended Student Fields for Query', url: 'https://support.aeries.com/support/solutions/articles/14000098595-extended-student-fields-for-query', tag: 'Official' },
+  { name: 'Student status (STU.TG)', url: 'https://support.aeries.com/support/solutions/articles/14000069804', tag: 'Official', note: 'Blank is the active code' },
+  { name: 'Student Attendance (flex; ATT.AL)', url: 'https://support.aeries.com/support/solutions/articles/14000115895', tag: 'Official', note: 'For the later attendance phase' },
+  { name: 'Aeries Query category index', url: 'https://support.aeries.com/support/solutions/14000072602', tag: 'Official' },
+  { name: 'Contacts', url: 'https://support.aeries.com/support/solutions/articles/14000072131-contacts', tag: 'Aeries-hosted', note: 'Contact (CON) field codes' },
+  { name: 'Test Specific Information - ELPAC', url: 'https://support.aeries.com/support/solutions/articles/14000086974-test-specific-information-elpac', tag: 'Aeries-hosted', note: 'TST.ID, TST.PT and TST.PL for the Summative ELPAC' },
+  { name: 'Medical/Health/Well-Being Queries', url: 'https://support.aeries.com/support/solutions/articles/14000094601-medical-health-well-being-queries', tag: 'Aeries-hosted', note: 'FLG and the other medical tables' },
+  { name: 'Sample Queries/Query Banks', url: 'https://support.aeries.com/support/solutions/articles/14000095910-sample-queries-query-banks', tag: 'Aeries-hosted', note: 'Aeries says these queries came from various sources and must be verified' },
+  { name: 'Student Data Management, Scheduling, Gradebook, Discipline, Medical and Special Education query banks', tag: 'Aeries-hosted', note: 'Pages Manuel copied from the Aeries support site. Used for table chains, field codes and example patterns' },
+  { name: 'Grade Reporting Queries', url: 'https://support.aeries.com/support/solutions/articles/14000094528-grade-reporting-queries', tag: 'Aeries-hosted' },
+  { name: 'Attendance Queries', url: 'https://support.aeries.com/support/solutions/articles/14000094509-attendance-queries', tag: 'Aeries-hosted' },
+  { name: 'Grades GRD (4/25/2024 session index)', url: 'https://support.aeries.com/support/solutions/articles/14000150573-grades-grd-4-25-2024', tag: 'Aeries-hosted', note: 'An index page; its PDF has not been read, so it gives no GRD field list' },
+  { name: 'Query screen screenshots from the user', tag: 'Official', note: 'Fixed interface text only: panels, buttons, status line, field codes and descriptions' },
+  { name: 'AeriesCon Session 250: Basics of Query', tag: 'Official', note: 'Lesson order' },
+  { name: 'Riverside USD Intermediate Query PDF', tag: 'Secondary', note: 'Examples only' },
+  { name: 'Pasted SQL Server attendance script', tag: 'Secondary', note: 'SQL, not Aeries Query. Informs the later attendance data model only' },
+];
+
+const NOT_READ = [
+  'The Aeries training video needs a sign-in, so it could not be watched or read.',
+  'The Riverside Field Cheat Sheet PDF has no extractable text.',
+  'The Ask Aeries Grades GRD PDF has not been read, so GRD field descriptions are unverified.',
+  'There is no access to the Db Defs screen, so GRD and ATT field lists are unverified. A printout of the Database Table Information report for STU, GRD, ATT, ABS and ENR would replace the assumed details.',
+];
+
+export function Reference() {
+  const [q, setQ] = useState('');
+  const fields = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const all = Object.values(FIELDS_BY_TABLE).flat();
+    if (!s) return all;
+    return all.filter((f) => `${f.table}.${f.code}`.toLowerCase().includes(s) || f.description.toLowerCase().includes(s));
+  }, [q]);
+
+  return (
+    <div className="reference">
+      <section className="card" aria-labelledby="ref-fields">
+        <h2 id="ref-fields">STU field reference</h2>
+        <p className="fine">
+          STU codes and descriptions are copied from a field picker in a real Aeries account (Official). The other tables’ codes come from
+          Aeries support articles and field lists and example queries; their meanings are the simulator&apos;s. Types and example values are the simulator&apos;s. The real picker
+          lists about 250 STU fields; this lab simulates {FIELDS_BY_TABLE.STU.length} of them ({STU_FIELDS.length} show by default), plus {FIELDS_BY_TABLE.GRD.length} GRD, {FIELDS_BY_TABLE.ATT.length} ATT,{' '}
+          {FIELDS_BY_TABLE.SEC.length} SEC, {FIELDS_BY_TABLE.MST.length} MST, {FIELDS_BY_TABLE.CRS.length} CRS, {FIELDS_BY_TABLE.TCH.length} TCH, {FIELDS_BY_TABLE.AHS.length} AHS, {FIELDS_BY_TABLE.CSE.length} CSE,{' '}
+          {FIELDS_BY_TABLE.FOF.length} FOF and {FIELDS_BY_TABLE.FAP.length} FAP fields. Real tables have more fields than these. In a multi-table query, write each field with its table: STU.LN, MST.PD, TCH.TE.
+        </p>
+        <label htmlFor="field-search" className="sr-only">
+          Search fields
+        </label>
+        <input id="field-search" className="search" type="search" placeholder="Search by code or description" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="table-scroll" tabIndex={0} aria-label="Field reference table">
+          <table className="ref-table">
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Description</th>
+                <th scope="col">Simulated as</th>
+                <th scope="col">Example</th>
+                <th scope="col">Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fields.map((f) => (
+                <tr key={f.code}>
+                  <th scope="row" className="mono">
+                    {f.table === 'STU' ? f.code : `${f.table}.${f.code}`}
+                  </th>
+                  <td>{f.description}</td>
+                  <td>
+                    {f.type} &middot; {f.typeNote}
+                  </td>
+                  <td className="mono">{f.example}</td>
+                  <td>
+                    <SourceBadge tag={f.source} />
+                  </td>
+                </tr>
+              ))}
+              {fields.length === 0 ? (
+                <tr>
+                  <td colSpan={5}>No simulated field matches.</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+        <p className="fine">
+          Tables: {TABLES.map((t) => `${t.code} (${t.description})${t.simulated ? '' : ', not simulated yet'}`).join('; ')}.
+        </p>
+      </section>
+
+      <section className="card" aria-labelledby="ref-special">
+        <h2 id="ref-special">Special characters and math</h2>
+        <div className="table-scroll" tabIndex={0} aria-label="Special characters table">
+          <table className="ref-table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">What it does</th>
+                <th scope="col">In this lab</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...SPECIAL_ITEMS, ...MATH_ITEMS].map((s) => (
+                <tr key={s.token}>
+                  <th scope="row" className="mono">
+                    {s.token}
+                  </th>
+                  <td>
+                    {s.description}. {s.note}
+                  </td>
+                  <td>{s.simulated ? 'Simulated' : 'Not simulated'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card" aria-labelledby="ref-abs">
+        <h2 id="ref-abs">Attendance codes (ABS)</h2>
+        <p className="fine">
+          Copied from the ABS (Absence Codes) table in the user&apos;s own Aeries. ATT.AL holds one of these codes. Whether a code counts as an absence is a
+          setting on each ABS record that this lab does not model, so any grouping of codes is Simulator-assumed. Period codes A0 to A9 are not simulated.
+        </p>
+        <div className="table-scroll" tabIndex={0} aria-label="Attendance codes table">
+          <table className="ref-table">
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Description</th>
+                <th scope="col">Abbr</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ABS_CODES.map((c) => (
+                <tr key={c.code}>
+                  <th scope="row" className="mono">
+                    {c.code}
+                  </th>
+                  <td>{c.description}</td>
+                  <td className="mono">{c.abbr}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card" aria-labelledby="ref-courses">
+        <h2 id="ref-courses">Invented courses, teachers and sections (GRD, SEC, MST, CRS and TCH data)</h2>
+        <p className="fine">
+          The fictional school has periods 1 to 7, and a period 8 that holds only after-school athletics. Course numbers, titles and teacher names are
+          invented (Simulator-assumed). Teacher number 0 is a placeholder. Each class gets a section number (MST.SE) that is unique within its school, in period, course order; core academic courses run all year (MST.SM = Y) and electives, PE and athletics run one semester (MST.SM = S). The values Y and S come from an Aeries sample result; which course gets which is invented. Rooms, first names and email addresses (all ending @practice.invalid) are invented too.
+        </p>
+        <div className="table-scroll" tabIndex={0} aria-label="Courses table">
+          <table className="ref-table">
+            <thead>
+              <tr>
+                <th scope="col">GRD.CN</th>
+                <th scope="col">Title</th>
+                <th scope="col">GRD.TN</th>
+                <th scope="col">Grades</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COURSE_LIST.map((c) => (
+                <tr key={c.cn}>
+                  <th scope="row" className="mono">
+                    {c.cn}
+                  </th>
+                  <td>{c.title}</td>
+                  <td className="mono">{c.tn}</td>
+                  <td>{c.grades}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="fine">Teachers: {TEACHER_LIST.map((t) => `${t.tn} ${t.name}`).join('; ')}.</p>
+      </section>
+
+      <section className="card" aria-labelledby="ref-syntax">
+        <h2 id="ref-syntax">Supported syntax</h2>
+        <p className="fine">Every rule carries a source tag. Official rules come from Aeries articles or screens. Simulator-assumed rules are the lab&apos;s own choices where sources are silent.</p>
+        <ul className="syntax">
+          {SYNTAX.map((s) => (
+            <li key={s.rule}>
+              <SourceBadge tag={s.tag} />
+              <div>
+                <p>{s.rule}</p>
+                {s.note ? <p className="fine">{s.note}</p> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <h3>Not simulated</h3>
+        <p>
+          CHANGE and all record editing (typing CHANGE says \u201cNot simulated in this lab.\u201d); KEEP and SKIP with related tables; \ new line, BARCODE, a description lookup like CL?HL, and SQL functions inside math (CAST, LEFT); extended
+          fields; Excel, Report, Labels, Letters, Letter Editor, Envelope and Show SQL (Aeries shows Show SQL to admin user types only); Db Defs; tables
+          other than STU, GRD, ATT, SEC, MST, CRS, TCH, AHS, IDN, CSE, FOF and FAP (and any of them as a first table except STU, MST, CRS and TCH); DIS, ADS, DSP, FLG, the Gradebook tables and the other tables; period attendance; standalone ABS.
+        </p>
+      </section>
+
+      <section className="card" aria-labelledby="ref-sources">
+        <h2 id="ref-sources">Sources</h2>
+        <ul className="sources">
+          {SOURCES.map((s) => (
+            <li key={s.name}>
+              <SourceBadge tag={s.tag} />
+              <div>
+                {s.url ? (
+                  <a href={s.url} target="_blank" rel="noreferrer">
+                    {s.name}
+                  </a>
+                ) : (
+                  <span>{s.name}</span>
+                )}
+                {s.note ? <span className="fine"> &mdash; {s.note}</span> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <h3>Could not be read</h3>
+        <ul>
+          {NOT_READ.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

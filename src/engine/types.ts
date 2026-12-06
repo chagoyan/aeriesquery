@@ -1,0 +1,351 @@
+// Shared types for the Aeries Query Practice Lab engine.
+// Everything here is a simulator: fictional data, unofficial.
+
+export type FieldType = 'text' | 'number' | 'date';
+
+/** Where a documented behavior comes from (see the Source policy in the build prompt). */
+export type SourceTag = 'Official' | 'Aeries-hosted' | 'Secondary' | 'Assumed';
+
+export interface Student {
+  sc: string; // School
+  sn: number; // Student#
+  id: number; // Student ID (fictional)
+  ln: string; // Last Name
+  fn: string; // First Name
+  mn: string; // Middle Name
+  sx: string; // Sex
+  gn: string; // Gender
+  gr: number; // Grade
+  bd: string; // Birthdate, ISO YYYY-MM-DD internally
+  pg: string; // Parent/guardian
+  cu: number; // Tchr Num (0 = none)
+  sem: string; // School email (invented)
+  cns: number; // Counselor Staff ID (invented)
+  lf: string; // Language fluency code (invented)
+  tg: string; // Tag / Status ('' = active, 'I' = inactive in this lab)
+}
+
+export type Dataset = Student[];
+
+export type TableCode = 'STU' | 'GRD' | 'ATT' | 'SEC' | 'MST' | 'CRS' | 'TCH' | 'AHS' | 'IDN' | 'CSE' | 'FOF' | 'FAP' | 'CON' | 'TST' | 'FLG';
+
+/** One grade record: a student's class, with marks for marking periods 1 and 2. */
+export interface GradeRec {
+  sc: string;
+  sn: number;
+  pd: number; // Period 1 to 7; 8 holds only after-school athletics sections
+  cn: string; // Course number
+  se: number; // Section
+  tn: number; // Teacher number (0 = placeholder teacher)
+  m1: string; // Mark, marking period 1
+  m2: string; // Mark, marking period 2
+}
+
+/** One attendance record: a student's all-day code on one date. */
+export interface AttRec {
+  sc: string;
+  sn: number;
+  dt: string; // ISO YYYY-MM-DD internally
+  al: string; // All-day code from the ABS list
+}
+
+/** Seeded attendance-history figures for one student over the reporting window, modeled on AHS.EN (days enrolled) and AHS.PR (days present). */
+export interface AhsRec {
+  sc: string;
+  sn: number;
+  en: number;
+  pr: number;
+}
+
+/** One attendance-history row (AHS): one student, one school year. Counts come from the seeded history and the attendance records. */
+export interface AhsRow {
+  sc: string;
+  sn: number;
+  yr: string; // School year, "2026-2027"
+  scl: string; // School
+  en: number; // Days enrolled
+  pr: number; // Days present
+  ab: number; // Days absent
+  ae: number; // Excused absences
+  au: number; // Unexcused absences
+  td: number; // Tardies
+  su: number; // Suspensions
+}
+
+/** One special-education record (CSE). A blank exit date (xd) means the record is active. */
+export interface CseRec {
+  sc: string;
+  sn: number;
+  di: number; // Disability code
+  ed: string; // Entry date, ISO
+  xd: string; // Exit date, ISO, '' when active
+}
+
+/** One 504 plan (FOF). A blank exit date (ed) means the plan is active. */
+export interface FofRec {
+  sc: string;
+  sn: number;
+  mt: string; // Meeting type
+  sd: string; // Start date, ISO
+  ed: string; // Exit date, ISO, '' when active
+  md: string; // Meeting date, ISO
+  rd: string; // Next review date, ISO
+}
+
+/** One contact (CON): a parent or guardian of a student. Phones and emails are invented and unusable. */
+export interface ConRec {
+  sc: string;
+  sn: number;
+  cd: string; // Record type, P = parent/guardian
+  rl: string; // Relationship code
+  em: string; // Email address, '' when none
+  cp: string; // Mobile phone, '' when none
+  tl: string; // Telephone, '' when none
+  pc: string; // Primary contact, Y or N
+  or: number; // Contact order, 1 first
+}
+
+/** One test score record (TST). Part 0 is the overall record. */
+export interface TstRec {
+  sc: string;
+  sn: number;
+  id: string; // Test ID, such as ELPAC
+  pt: number; // Part, 0 = overall
+  pl: number; // Performance level
+  ss: number; // Scale score
+  td: string; // Test date, ISO
+}
+
+/** One medical alert flag (FLG). Only the fact that a flag exists is modeled; the practice data holds no health details. */
+export interface FlgRec {
+  sc: string;
+  sn: number;
+  tc: string; // Flag type code
+  tx: string; // Flag text
+  co: string; // Comment
+}
+
+/** One 504 accommodation (FAP). */
+export interface FapRec {
+  sc: string;
+  sn: number;
+  cd: string; // Accommodation code
+  ac: string; // Accommodation details
+}
+
+/** One student-class record (SEC): which section a student is in. */
+export interface SecRec {
+  sc: string;
+  sn: number;
+  se: number; // Section number, unique within a school (matches MST.SE and GRD.SE)
+}
+
+/** One master-schedule section (MST). */
+export interface MstRec {
+  sc: string;
+  se: number;
+  pd: number;
+  cn: string;
+  tn: number;
+  sm: string; // Term: Y (year) or S (semester)
+  rm: string; // Room
+}
+
+/** One course (CRS). */
+export interface CrsRec {
+  cn: string;
+  co: string; // Course title
+}
+
+/** One teacher (TCH). All values are invented. */
+export interface TchRec {
+  tn: number;
+  te: string; // Display name
+  tf: string; // First name
+  tln: string; // Last name
+  em: string; // Email (invented, .invalid domain)
+  id: number; // Staff ID
+  rm: string; // Room
+}
+
+/** Everything a query can read. A bundle is one complete fictional data set. */
+export interface Bundle {
+  students: Dataset;
+  grades: GradeRec[];
+  att: AttRec[];
+  sec?: SecRec[];
+  mst?: MstRec[];
+  crs?: CrsRec[];
+  tch?: TchRec[];
+  ahs?: AhsRow[];
+  cse?: CseRec[];
+  fof?: FofRec[];
+  fap?: FapRec[];
+  con?: ConRec[];
+  tst?: TstRec[];
+  flg?: FlgRec[];
+}
+
+/** One result row before field selection: the student, plus the joined record when there is one. */
+export interface Row {
+  s: Student;
+  g?: GradeRec;
+  a?: AttRec;
+  sec?: SecRec;
+  m?: MstRec;
+  c?: CrsRec;
+  t?: TchRec;
+  ah?: AhsRow;
+  cs?: CseRec;
+  fo?: FofRec;
+  fp?: FapRec;
+  co?: ConRec;
+  ts?: TstRec;
+  fl?: FlgRec;
+}
+
+export interface FieldDef {
+  table: TableCode;
+  code: string;
+  description: string; // exactly as shown on the user's Aeries field picker
+  type: FieldType;
+  example: string;
+  source: SourceTag; // source of the code + description
+  typeNote: string; // how the lab simulates the type
+  get: (r: Row) => string | number;
+  /** Looks up the description of a code, for the ? suffix (CSE.DI?). */
+  describe?: (v: string | number) => string;
+}
+
+export type DiagKind =
+  | 'invalid-table'
+  | 'unknown-field'
+  | 'unqualified-field'
+  | 'missing-value'
+  | 'unsupported'
+  | 'missing-space'
+  | 'syntax'
+  | 'bad-value'
+  | 'empty'
+  | 'info';
+
+export interface Diagnostic {
+  kind: DiagKind;
+  severity: 'error' | 'info';
+  /** Aeries wording is used only where a source documents it. */
+  wording: 'Aeries wording' | 'Simulator wording';
+  message: string;
+  detail?: string;
+  /** Index of the offending token, when known. */
+  token?: number;
+}
+
+export type Op = '=' | '#' | '<' | '>' | '>=' | '<=' | ':' | ';';
+
+export type DateFn = 'DAY' | 'MONTH' | 'YEAR' | 'YEARS';
+
+export type FieldRef =
+  | { kind: 'field'; field: FieldDef; label: string; describe?: boolean }
+  | { kind: 'math'; node: MathNode; label: string }
+  | { kind: 'special'; special: 'NM' | 'MI'; label: string }
+  | { kind: 'datefn'; field: FieldDef; fn: DateFn; label: string };
+
+/** A math expression after (( in a field list. Numbers written with a decimal point are decimals; the rest are whole numbers. */
+export type MathNode =
+  | { t: 'num'; v: number; dec: boolean }
+  | { t: 'field'; field: FieldDef }
+  | { t: 'op'; op: '+' | '-' | '*' | '/'; l: MathNode; r: MathNode };
+
+export type Operand =
+  | { kind: 'literal'; text: string; blank: boolean }
+  | { kind: 'field'; field: FieldDef };
+
+export type Cond =
+  | { type: 'cmp'; left: FieldDef; op: Op; right: Operand }
+  | { type: 'and'; items: Cond[] }
+  | { type: 'or'; items: Cond[] };
+
+export interface SortKey {
+  ref: FieldRef;
+  desc: boolean;
+}
+
+export interface Query {
+  command: 'LIST' | 'TOTAL' | 'KEEP' | 'SKIP';
+  /** The first table of the path: STU, MST, CRS or TCH. */
+  table: TableCode;
+  /** The related tables after the first table, in order (for example SEC MST CRS TCH). Empty for a one-table query. */
+  tables: TableCode[];
+  /** Set when a table does not relate to the one before it. The query is valid but returns no data. */
+  broken?: { from: TableCode; to: TableCode };
+  fields: FieldRef[];
+  by: SortKey[];
+  cond?: Cond;
+}
+
+export interface ResultColumn {
+  code: string;
+  description: string;
+  type: FieldType;
+}
+
+export interface ResultRow {
+  /** School + student number of the student behind a LIST row (used by the Keep Students bar). */
+  key?: string;
+  /** Identity of the grade record behind a STU GRD LIST row: school, student, period, course, section. */
+  rec?: string;
+  cells: string[];
+  sortKeys: (string | number)[];
+}
+
+export interface JoinInfo {
+  /** The related tables in the path, and the last of them. */
+  tables: TableCode[];
+  table: TableCode;
+  /** One word for the record the rows count: grade, attendance or class. */
+  noun: 'grade' | 'attendance' | 'contact' | 'test' | 'class' | 'student' | 'section' | 'course' | 'teacher' | 'accommodation';
+  /** The first table of the path. */
+  base: TableCode;
+  /** What one row means, in plain words. */
+  grain: string;
+  records: number;
+  students: number;
+}
+
+export interface ResultSet {
+  command: 'LIST' | 'TOTAL';
+  join?: JoinInfo;
+  /** Code descriptions for codes that appear in the result (ATT.AL). */
+  legend?: string[];
+  columns: ResultColumn[];
+  rows: ResultRow[];
+  includeInactive: boolean;
+}
+
+export interface RunOptions {
+  includeInactive: boolean;
+  /** Fixed "today" (ISO date) so date functions are identical on every reload. */
+  today: string;
+  data: Dataset;
+  grades?: GradeRec[];
+  att?: AttRec[];
+  sec?: SecRec[];
+  mst?: MstRec[];
+  crs?: CrsRec[];
+  tch?: TchRec[];
+  ahs?: AhsRow[];
+  cse?: CseRec[];
+  fof?: FofRec[];
+  fap?: FapRec[];
+  con?: ConRec[];
+  tst?: TstRec[];
+  flg?: FlgRec[];
+  /** KEEP/SKIP practice mode: the students still in view. null or missing means no filters. */
+  restrict?: ReadonlySet<string> | null;
+}
+
+export interface RunOutput {
+  ok: boolean;
+  diagnostics: Diagnostic[];
+  result?: ResultSet;
+}

@@ -1,0 +1,129 @@
+import { useEffect, useRef, useState } from 'react';
+import type { AnalysisRow, ResultCheck } from '../engine/analysis';
+import { ATTENDANCE_MIN_PERCENT, F_COUNT_MIN } from '../engine/analysis';
+import { isoToUs } from '../engine/schema';
+
+interface Props {
+  rows: AnalysisRow[] | null;
+  check: ResultCheck | null;
+  window: { start: string; end: string; schoolDays: number };
+  onClose: () => void;
+}
+
+/** The separate simulator analysis panel for the capstone. It is not an Aeries screen. */
+export function AnalysisDialog({ rows, check, window: win, onClose }: Props) {
+  const [onlyFlagged, setOnlyFlagged] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window_addKey(onKey);
+    return () => window_removeKey(onKey);
+  }, [onClose]);
+
+  const shown = rows ? rows.filter((r) => !onlyFlagged || r.flagged) : [];
+  const flaggedCount = rows ? rows.filter((r) => r.flagged).length : 0;
+
+  return (
+    <div className="overlay" role="presentation">
+      <div className="dialog results" role="dialog" aria-modal="true" aria-labelledby="analysis-title">
+        <header className="dialog-head">
+          <div>
+            <h2 id="analysis-title">Simulator analysis panel</h2>
+            <p className="sim-label">Simulator exercise. Not a paste-ready Aeries query.</p>
+          </div>
+          <button ref={closeRef} type="button" className="btn" onClick={onClose}>
+            Close
+          </button>
+        </header>
+
+        {!rows ? (
+          <p>
+            Run the step 1 query first (a LIST STU GRD query with results). The panel reads that result: each row is one class record, and the panel counts the
+            distinct records for each student.
+          </p>
+        ) : (
+          <>
+            <p data-testid="analysis-summary">
+              <strong>
+                {rows.length} student{rows.length === 1 ? '' : 's'} with F records in your last GRD result; {flaggedCount} flagged.
+              </strong>{' '}
+              Flag rule: attendance of at least {ATTENDANCE_MIN_PERCENT}.0% and {F_COUNT_MIN} or more F records. The unrounded ratio is compared. Reporting window:{' '}
+              {isoToUs(win.start)} through {isoToUs(win.end)} ({win.schoolDays} school days, seeded).
+            </p>
+            {check && (check.missing > 0 || check.extra > 0) ? (
+              <p className="exercise-note try" role="status" data-testid="analysis-warning">
+                Your last result is not exactly the F marks in marking period 1: {check.extra} record{check.extra === 1 ? '' : 's'} in it {check.extra === 1 ? 'is' : 'are'} not
+                M1 = F, and {check.missing} F record{check.missing === 1 ? ' is' : 's are'} missing. The panel counts what you ran.
+              </p>
+            ) : null}
+            <label className="check">
+              <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} />
+              <span>Show only flagged students</span>
+            </label>
+            <div className="grid-wrap" tabIndex={0} aria-label="Analysis table, scrolls sideways on small screens">
+              <table className="grid" data-testid="analysis-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Days present</th>
+                    <th scope="col">Days enrolled</th>
+                    <th scope="col">Attendance %</th>
+                    <th scope="col">F count</th>
+                    <th scope="col">Flagged</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r) => (
+                    <tr key={r.key} className={r.flagged ? 'flagged' : undefined}>
+                      <td className="num">{r.id}</td>
+                      <td>{r.name}</td>
+                      <td className="num">{r.present}</td>
+                      <td className="num">{r.enrolled}</td>
+                      <td className="num">{r.percent}</td>
+                      <td className="num">{r.fCount}</td>
+                      <td title={r.reason}>
+                        <strong>{r.flagged ? 'Yes' : 'No'}</strong> <span className="fine">{r.reason}</span>
+                      </td>
+                    </tr>
+                  ))}
+                  {shown.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="none">
+                        No students to show.
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <div className="fine">
+          <p>
+            <strong>How the numbers work.</strong> Days present and days enrolled are seeded figures, modeled on the Aeries Attendance History fields AHS.PR and
+            AHS.EN. Official Aeries percentage queries calculate <span className="mono">(( 1.0 * AHS.PR/AHS.EN * 100 ))</span> and guard with{' '}
+            <span className="mono">IF AHS.EN # 0</span>. This lab does not parse that math or the AHS table; the panel does the arithmetic in code. A student with 0 days
+            enrolled shows &ldquo;n/a (0 days enrolled)&rdquo; and is never flagged. By default an F means an F in marking period 1.
+          </p>
+          <p>
+            Real Aeries attendance percentages depend on how Attendance History is configured, which Aeries says should be updated nightly. Extended Student Fields
+            that are based on attendance percentages depend on Analytics setup and read permission on ATT. Aeries has no standard attendance-percent field that this
+            lab could use, so none is invented here.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function window_addKey(fn: (e: KeyboardEvent) => void) {
+  globalThis.addEventListener('keydown', fn);
+}
+function window_removeKey(fn: (e: KeyboardEvent) => void) {
+  globalThis.removeEventListener('keydown', fn);
+}
