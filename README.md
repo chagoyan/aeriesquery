@@ -3,7 +3,9 @@
 Unofficial, browser-only practice simulator for Aeries Query. All data is fictional. Nothing connects to Aeries.
 
 ## Use it
-Open `dist/index.html` in a browser (single file, works offline). Type queries or build them with the clickable panels. Ctrl/Cmd+Enter runs.
+Open **https://aeriesquery.netlify.app/** in a browser. Type queries or build them with the clickable panels. Ctrl/Cmd+Enter runs.
+
+For offline use, run `npm run build` and open `dist/index.html`: one file with everything inlined.
 
 ## Develop
     npm install
@@ -11,6 +13,8 @@ Open `dist/index.html` in a browser (single file, works offline). Type queries o
     npm run build      # typecheck + single-file build to dist/index.html
     npm test           # 346 engine, join, checker, data and UI-logic tests
     npm run e2e        # Playwright browser check against dist (needs `playwright` installed)
+
+Every push to `main` deploys to Netlify using `netlify.toml`, which runs the tests first; a failing test stops the deploy.
 
 ## Scope
 - Phase 1: LIST/TOTAL on STU with fields, BY (DESC/REV/^), IF with = # < > >= <= : ; AND/OR/parentheses, NM/MI, BD date functions (.DAY .MONTH .YEAR .YEARS, fixed "today" 12/05/2026), Include Inactive (STU.TG blank = active; "I" assumed inactive), save/load, result-grid sort/filter, guided exercises 1 to 7 plus optional 10.
