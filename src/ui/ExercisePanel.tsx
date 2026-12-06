@@ -199,7 +199,7 @@ export function ExercisePanel({ exId, onSelect, done, queryPassed, feedback, onL
                 Next: {nextEx.title}
               </button>
             ) : (
-              <p className="fine">That is every exercise in this build. Finish exercises 1 to 9 to unlock KEEP and SKIP practice. The attendance capstone comes in a later phase.</p>
+              <p className="fine">That is every exercise in this build. Finish exercises 1 to 9 to unlock KEEP and SKIP practice.</p>
             )}
           </div>
         ) : null}
