@@ -137,7 +137,7 @@ export function Panels({ hasTable, base, path, modeUnlocked, highlight, onInsert
               >
                 <span className="chip-code">{t.code}</span>
                 <span>{t.description}</span>
-                <span className="row-note">later phase</span>
+                <span className="row-note">not simulated</span>
               </button>
             ),
           )}
