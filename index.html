@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f5">
+  <title>Query Practice · Aeries Query Trainer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="./" aria-label="Aeries Query Trainer home">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span>Aeries<span class="brand-light">Query</span><small>THE QUERY TRAINER</small></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav aria-label="Main navigation">
+        <a class="nav-link active" href="#practice"><span class="nav-icon">⌘</span> Practice <span class="nav-arrow">›</span></a>
+        <a class="nav-link" href="#reference"><span class="nav-icon">▤</span> Query reference</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip">
+          <div class="tip-icon">✦</div>
+          <strong>Practice makes progress.</strong>
+          <p>Build your query skills one exercise at a time.</p>
+        </div>
+        <div class="sidebar-footer"><span class="avatar">AQ</span><span>Learning workspace<small>Practice mode</small></span><span class="status-dot"></span></div>
+      </div>
+    </aside>
+
+    <main id="practice" class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>/</span> <strong>Practice</strong></div>
+        <span class="mode-badge"><span></span> PRACTICE MODE</span>
+      </header>
+      <div class="content">
+        <div class="page-heading">
+          <div><div class="eyebrow"><span>✦</span> YOUR QUERY WORKSPACE</div><h1>Practice makes <em>progress.</em></h1><p>Get comfortable with Aeries queries, one challenge at a time.</p></div>
+          <div class="progress-card"><span class="progress-icon">◒</span><div><strong id="progress-count">0 of 4</strong><small>Challenges completed</small></div></div>
+        </div>
+
+        <div class="workspace">
+          <div class="primary-column">
+            <section class="card challenge-card" aria-labelledby="challenge-title">
+              <div class="section-top"><div class="section-kicker"><span class="kicker-icon">✧</span> THE CHALLENGE</div><span class="difficulty">BEGINNER</span></div>
+              <div class="challenge-number" id="challenge-number">CHALLENGE 01 / 04</div>
+              <h2 id="challenge-title"></h2>
+              <p class="challenge-description" id="challenge-description"></p>
+              <div class="challenge-meta"><span><span class="meta-symbol">▤</span> Table: <strong>STU</strong></span><span><span class="meta-symbol">◷</span> About 2 min</span></div>
+              <div class="challenge-footer">
+                <button class="text-button" id="hint-button" type="button"><span>✧</span> Need a hint?</button>
+                <div class="challenge-controls"><button class="arrow-button" id="previous-button" type="button" aria-label="Previous challenge">←</button><button class="arrow-button" id="next-button" type="button" aria-label="Next challenge">→</button></div>
+              </div>
+              <p class="hint" id="hint" hidden></p>
+            </section>
+
+            <section class="card editor-card" aria-labelledby="editor-title">
+              <div class="editor-heading"><div><div class="section-kicker"><span class="kicker-icon">⌘</span> QUERY EDITOR</div><h2 id="editor-title">Your turn to query</h2><p>Write your query below, then run it to see what happens.</p></div><span class="editor-label"><span></span> AERIES QUERY</span></div>
+              <div class="editor-window">
+                <div class="editor-window-top"><span class="window-dots"><i></i><i></i><i></i></span><span>query.aeries</span><button type="button" id="reset-button">Reset</button></div>
+                <div class="editor-body"><span class="line-number" aria-hidden="true">01</span><label class="sr-only" for="query-input">Your Aeries query</label><textarea id="query-input" spellcheck="false" placeholder="Type your query here..."></textarea></div>
+              </div>
+              <div class="editor-actions"><span>Tip: Use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run</span><button class="run-button" id="run-button" type="button"><span>▶</span> Run query</button></div>
+            </section>
+
+            <section class="card results-card" aria-labelledby="results-title">
+              <div class="results-heading"><div><div class="section-kicker"><span class="kicker-icon">▧</span> QUERY RESULTS</div><h2 id="results-title">Results <span id="results-count"></span></h2></div><span class="sample-badge">SAMPLE DATA</span></div>
+              <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+              <div id="results" class="empty-results"><div class="empty-icon">⌁</div><strong>Ready when you are</strong><p>Run your query to see your results here.</p></div>
+            </section>
+          </div>
+
+          <aside class="reference-column" id="reference" aria-label="Query reference">
+            <section class="card reference-card">
+              <div class="reference-heading"><div class="reference-icon">▤</div><div><h2>Quick reference</h2><p>A little help along the way.</p></div></div>
+              <div class="reference-section"><div class="reference-label">THE BASICS</div><p>Start with <code>LIST</code>, followed by a table and the fields you want to see.</p><div class="syntax"><span>LIST</span> table field field</div></div>
+              <div class="reference-section"><div class="reference-label">ADD A CONDITION</div><p>Use <code>IF</code> to narrow down your results.</p><div class="syntax"><span>LIST</span> STU FN LN <span>IF</span> GR = 12</div></div>
+              <div class="reference-section fields-section"><div class="reference-label">STUDENT TABLE <span>STU</span></div><div class="field-row"><code>ID</code><span>Student ID</span></div><div class="field-row"><code>FN</code><span>First name</span></div><div class="field-row"><code>LN</code><span>Last name</span></div><div class="field-row"><code>GR</code><span>Grade level</span></div><div class="field-row"><code>SC</code><span>School code</span></div></div>
+              <div class="reference-note"><span>ⓘ</span><p>This is a practice environment using fictional student data.</p></div>
+            </section>
+            <div class="encouragement"><span>✳</span><div><strong>You've got this.</strong><p>Every expert started with a first query.</p></div></div>
+          </aside>
+        </div>
+        <footer>Made for curious minds <span>✦</span> Learn at your own pace</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
