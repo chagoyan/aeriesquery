@@ -368,6 +368,7 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
         onAnswered={(key) => setDone((d) => ({ ...d, [key]: true }))}
         analysisReady={lastGrd !== null}
         onOpenAnalysis={() => setAnalysisOpen(true)}
+        modeUnlocked={unlocked}
         onResetProgress={() => {
           setDone({});
           setQueryPassed({});

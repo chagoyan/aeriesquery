@@ -13,6 +13,8 @@ interface Props {
   onResetProgress: () => void;
   analysisReady: boolean;
   onOpenAnalysis: () => void;
+  /** KEEP and SKIP practice mode is unlocked (exercises 1 to 9 done). */
+  modeUnlocked: boolean;
 }
 
 function QuestionBox({ q, onCorrect }: { q: Question; onCorrect: () => void }) {
@@ -53,7 +55,7 @@ function QuestionBox({ q, onCorrect }: { q: Question; onCorrect: () => void }) {
   );
 }
 
-export function ExercisePanel({ exId, onSelect, done, queryPassed, feedback, onLoadText, onAnswered, onResetProgress, analysisReady, onOpenAnalysis }: Props) {
+export function ExercisePanel({ exId, onSelect, done, queryPassed, feedback, onLoadText, onAnswered, onResetProgress, analysisReady, onOpenAnalysis, modeUnlocked }: Props) {
   const ex = EXERCISES.find((e) => e.id === exId) ?? EXERCISES[0];
   const [reveal, setReveal] = useState<Record<string, { hint?: boolean; solution?: boolean }>>({});
   const current = ex.steps.findIndex((_, i) => !done[stepKey(ex.id, i)]);
@@ -199,7 +201,10 @@ export function ExercisePanel({ exId, onSelect, done, queryPassed, feedback, onL
                 Next: {nextEx.title}
               </button>
             ) : (
-              <p className="fine">That is every exercise in this build. Finish exercises 1 to 9 to unlock KEEP and SKIP practice.</p>
+              <p className="fine">
+                That is every exercise in this build.
+                {modeUnlocked ? null : ' Finish exercises 1 to 9 to unlock KEEP and SKIP practice.'}
+              </p>
             )}
           </div>
         ) : null}
