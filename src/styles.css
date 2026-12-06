@@ -1,11 +1,20 @@
+/* CHS Technology Pathway branding: black, orange and white from the logo (same palette as the other CHS tools). */
 :root {
-  --bg: #f5f6f8;
+  --chs-black: #1a1a1a;
+  --chs-orange: #c1541c;
+  --chs-orange-dark: #a2440f;
+  --chs-orange-light: #f0a868;
+  --chs-white: #ffffff;
+  --bg: #f5f5f4;
   --surface: #ffffff;
-  --surface-2: #eef0f4;
-  --text: #1c2230;
-  --muted: #566074;
-  --border: #c9cfda;
-  --accent: #1f5fbf;
+  --surface-2: #efeeec;
+  --text: #1a1a1a;
+  --muted: #5b5853;
+  --border: #d3d0cb;
+  --accent: var(--chs-orange);
+  --accent-strong: var(--chs-orange-dark);
+  /* Orange used as text: the darker orange keeps at least 4.5:1 on white and light gray. */
+  --accent-ink: var(--chs-orange-dark);
   --accent-text: #ffffff;
   --hl: #fff3c4;
   --hl-border: #c99a00;
@@ -22,14 +31,16 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12151c;
-    --surface: #1b202b;
-    --surface-2: #252c3a;
-    --text: #e8ebf2;
-    --muted: #a3adc0;
-    --border: #3a4356;
-    --accent: #6ea4ff;
-    --accent-text: #0b1220;
+    --bg: #121212;
+    --surface: #1c1c1c;
+    --surface-2: #282726;
+    --text: #ededec;
+    --muted: #b3afa9;
+    --border: #403d3a;
+    --accent: #e8773f;
+    --accent-strong: #f0a868;
+    --accent-ink: #e8773f;
+    --accent-text: #1a1a1a;
     --hl: #4a3d10;
     --hl-border: #e0b400;
     --ok-bg: #173424;
@@ -50,7 +61,7 @@ h1 { font-size: 1.35rem; }
 h2 { font-size: 1.1rem; }
 h3 { font-size: 1rem; margin-top: 1rem; }
 p { margin: 0 0 .5rem; }
-a { color: var(--accent); }
+a { color: var(--accent-ink); }
 .mono { font-family: var(--mono); }
 .small { font-size: .85rem; }
 .fine { color: var(--muted); font-size: .85rem; }
@@ -59,13 +70,16 @@ a { color: var(--accent); }
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .banner { background: var(--banner-bg); color: var(--banner); text-align: center; font-weight: 600; font-size: .85rem; padding: .3rem 1rem; }
-.top { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+.top { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; background: var(--chs-black); color: var(--chs-white); border-bottom: 4px solid var(--chs-orange); }
+.top h1 { color: var(--chs-white); }
+.top .fine { color: var(--chs-orange-light); }
+.top :focus-visible { outline-color: var(--chs-orange-light); }
 .brand { display: flex; gap: .75rem; align-items: center; }
-.logo { width: 2.4rem; height: 2.4rem; border-radius: 8px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; font-weight: 700; font-family: var(--mono); font-size: 1.3rem; flex: none; }
-.tabs { display: flex; gap: .25rem; }
-.tab { background: transparent; color: var(--text); border: 1px solid transparent; border-bottom: 3px solid transparent; padding: .45rem .9rem; font: inherit; cursor: pointer; border-radius: 6px 6px 0 0; }
-.tab.on { border-bottom-color: var(--accent); font-weight: 600; }
-.tab:hover { background: var(--surface-2); }
+.logo { width: 52px; height: 52px; flex: none; display: block; }
+.tabs { display: flex; gap: .25rem; align-self: flex-end; }
+.tab { background: transparent; color: var(--chs-white); border: 1px solid transparent; border-bottom: 3px solid transparent; padding: .45rem .9rem; font: inherit; cursor: pointer; border-radius: 6px 6px 0 0; }
+.tab.on { border-bottom-color: var(--chs-orange-light); font-weight: 600; }
+.tab:hover { background: #2e2c2a; }
 .content { flex: 1; padding: 1rem; max-width: 1500px; width: 100%; margin: 0 auto; }
 .foot { text-align: center; color: var(--muted); font-size: .8rem; padding: .75rem 1rem 1.25rem; }
 
@@ -85,9 +99,10 @@ a { color: var(--accent); }
 .btn { font: inherit; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: .45rem .9rem; border-radius: 6px; cursor: pointer; min-height: 2.5rem; }
 .btn:hover:not(:disabled) { border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .small-btn { padding: .3rem .65rem; min-height: 2.1rem; font-size: .9rem; }
-.link-btn { background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; padding: .25rem 0; margin-top: .75rem; }
+.link-btn { background: none; border: 0; color: var(--accent-ink); text-decoration: underline; cursor: pointer; font: inherit; padding: .25rem 0; margin-top: .75rem; }
 
 .tag { display: inline-block; font-size: .7rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .tag-official { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
@@ -125,13 +140,13 @@ a { color: var(--accent); }
 .ex-list { list-style: none; padding: 0; margin: 0 0 .75rem; display: grid; gap: .25rem; }
 .ex-btn { width: 100%; display: grid; grid-template-columns: 1.6rem 1fr auto; gap: .4rem; align-items: center; text-align: left; font: inherit; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: .35rem .5rem; cursor: pointer; }
 .ex-btn.sel { background: var(--surface-2); border-color: var(--accent); }
-.ex-num { font-weight: 700; color: var(--accent); }
+.ex-num { font-weight: 700; color: var(--accent-ink); }
 .ex-badge { font-size: .7rem; color: var(--muted); }
 .ex-detail { border-top: 1px solid var(--border); padding-top: .5rem; }
 .step { margin: .5rem 0; padding: .5rem; border-radius: 6px; background: var(--surface-2); }
 .step.done { opacity: .8; }
 .step-task { display: flex; gap: .4rem; margin: 0 0 .4rem; font-weight: 600; }
-.step-mark { color: var(--accent); min-width: 1.2rem; }
+.step-mark { color: var(--accent-ink); min-width: 1.2rem; }
 .step-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
 .hint { background: var(--info-bg); color: var(--info); padding: .4rem .6rem; border-radius: 6px; font-size: .9rem; }
 .solution { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: var(--bg); border: 1px dashed var(--border); border-radius: 6px; padding: .4rem .6rem; margin-bottom: .4rem; }
@@ -207,7 +222,7 @@ a { color: var(--accent); }
 /* Help: "?" buttons, tip boxes, hover tips, start-here bar */
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
 .panel-head h3 { margin: 0; }
-.help-btn { font: inherit; font-weight: 700; width: 1.7rem; height: 1.7rem; min-width: 1.7rem; border-radius: 50%; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; line-height: 1; padding: 0; }
+.help-btn { font: inherit; font-weight: 700; width: 1.7rem; height: 1.7rem; min-width: 1.7rem; border-radius: 50%; border: 1px solid var(--accent-ink); background: transparent; color: var(--accent-ink); cursor: pointer; line-height: 1; padding: 0; }
 .help-btn[aria-expanded="true"] { background: var(--accent); color: var(--accent-text); }
 .help-btn.static { display: inline-block; width: 1.35rem; height: 1.35rem; min-width: 0; text-align: center; line-height: 1.25rem; font-size: .85rem; cursor: default; }
 .tip-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: .55rem .7rem; margin-bottom: .5rem; font-size: .9rem; }

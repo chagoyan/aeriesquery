@@ -18,6 +18,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const closeDlg = () => page.locator('.dialog.results .dialog-head button').click();
 
   ok(await page.locator('.banner').isVisible(), 'banner visible on Practice');
+  // Branding: the CHS Technology Pathway logo is the favicon and is in the header, and the build is still one file.
+  const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+  ok(/^data:image\/png;base64,/.test(icon || ''), 'favicon is the logo, inlined in the page');
+  const logo = page.locator('header.top img.logo');
+  ok((await logo.getAttribute('alt')) === 'CHS Technology Pathway logo' && (await logo.evaluate((img) => img.complete && img.naturalWidth > 0)), 'header shows the logo');
+  ok(require('fs').readdirSync(path.resolve(__dirname, '../dist')).join(',') === 'index.html', 'dist holds only index.html');
 
   // typed
   await box.fill('LIST STU LN GR BY GR DESC IF GR >= 11');

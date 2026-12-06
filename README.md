@@ -16,6 +16,9 @@ For offline use, run `npm run build` and open `dist/index.html`: one file with e
 
 Every push to `main` deploys to Netlify using `netlify.toml`, which runs the tests first; a failing test stops the deploy.
 
+## Branding
+CHS Technology Pathway colors from the logo: black `#1A1A1A`, orange `#C1541C`, dark orange `#A2440F` (used for orange text, so it keeps 4.5:1 contrast) and light orange `#F0A868` on the black header. The original logo is `brand/chs-technology-pathway-logo.png`. The header logo (128 px) and the favicon (64 px) in `src/assets/` were made from it with `sips -Z`. The build inlines both, so `dist/index.html` is still one file.
+
 ## Scope
 - Phase 1: LIST/TOTAL on STU with fields, BY (DESC/REV/^), IF with = # < > >= <= : ; AND/OR/parentheses, NM/MI, BD date functions (.DAY .MONTH .YEAR .YEARS, fixed "today" 12/05/2026), Include Inactive (STU.TG blank = active; "I" assumed inactive), save/load, result-grid sort/filter, guided exercises 1 to 7 plus optional 10.
 - Phase 2: two-table paths STU GRD (marks M1/M2, period, course, section, teacher) and STU ATT (all-day code AL, date DT). Table-qualified fields are required whenever a query names more than one table (STU.LN, GRD.M1). Rows join on school code plus student number. The results window shows the record count and the student count when they differ, and a legend for attendance codes. Exercises 8 and 9. TOTAL STU GRD/ATT IF ... counts records. GRD and ATT cannot start a path, and period codes (ATT.A0 to A9) are rejected with guidance. Longer table paths arrive in Phase 5.

@@ -6,6 +6,7 @@ import type { FilterEntry } from '../engine/filters';
 import { FilterBanner } from './FilterMode';
 import { Lab } from './Lab';
 import { Reference } from './Reference';
+import logoUrl from '../assets/logo-128.png';
 
 type Tab = 'practice' | 'reference';
 
@@ -22,9 +23,7 @@ export function App() {
       <FilterBanner filters={filters} inView={restrict ? restrict.size : PRACTICE.students.length} onUndo={() => setFilters((fs) => fs.slice(0, -1))} onReset={() => setFilters([])} />
       <header className="top">
         <div className="brand">
-          <span className="logo" aria-hidden="true">
-            Q
-          </span>
+          <img className="logo" src={logoUrl} alt="CHS Technology Pathway logo" width={52} height={52} />
           <div>
             <h1>Aeries Query Practice Lab</h1>
             <p className="fine">Practice building queries with made-up students. Nothing here connects to Aeries.</p>
