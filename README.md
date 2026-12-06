@@ -11,7 +11,7 @@ For offline use, run `npm run build` and open `dist/index.html`: one file with e
     npm install
     npm run dev        # dev server
     npm run build      # typecheck + single-file build to dist/index.html
-    npm test           # 346 engine, join, checker, data and UI-logic tests
+    npm test           # 379 engine, join, checker, data and UI-logic tests
     npm run e2e        # Playwright browser check against dist (build first; first time: npx playwright install chromium)
 
 Every push to `main` deploys to Netlify using `netlify.toml`, which runs the tests first; a failing test stops the deploy.

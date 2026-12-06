@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { runQuery } from '../src/engine/evaluator';
 import { CHECK, PRACTICE } from '../src/data/bundles';
 import { ahs, grd, LAB_TODAY, stu } from '../src/data/helpers';
-import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult, sourceStatus } from '../src/engine/analysis';
+import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult, percentText, sourceStatus } from '../src/engine/analysis';
+import { HISTORY } from '../src/data/history';
 import type { CapstoneSource } from '../src/engine/analysis';
 import { studentKey } from '../src/engine/evaluator';
 import type { AhsRow, Bundle, CrsRec, FapRec, FofRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
@@ -393,5 +394,22 @@ describe('third review C: the panel shows the source of its result', () => {
   it('filters that leave the same students in view are not a change', () => {
     expect(sourceStatus(src({ restrict: kept }), 2, { ...same, restrict: new Set(['100\u00012', '100\u00011']) }).settingsChanged).toBeNull();
     expect(sourceStatus(src({ restrict: kept }), 2, { ...same, restrict: new Set(['100\u00011']) }).settingsChanged).not.toBeNull();
+  });
+});
+
+// Third review D: the panel no longer says the lab cannot run AHS math. It says the practice AHS table holds the same
+// figures as the panel, so these tests keep that true.
+describe('third review D: the panel and an AHS percentage query agree', () => {
+  it('every practice student has one AHS row with the panel\u2019s days enrolled and days present', () => {
+    const key = (x: { sc: string; sn: number }) => `${x.sc}-${x.sn}`;
+    const rows = new Map(PRACTICE.ahs!.map((a) => [key(a), a]));
+    expect(HISTORY).toHaveLength(PRACTICE.students.length);
+    for (const h of HISTORY) expect([rows.get(key(h))?.en, rows.get(key(h))?.pr]).toEqual([h.en, h.pr]);
+  });
+  it('for Brandon Carson (100-1001: 65 present of 76) the query gives 85.526316 and the panel 85.5', () => {
+    // 1.0 * 65 / 76 * 100 = 85.5263157..., six places 85.526316; the panel rounds 650 / 7.6 to one decimal: 85.5.
+    const q = run('LIST STU AHS STU.NM (( 1.0 * AHS.PR/AHS.EN * 100 )) IF AHS.EN # 0 AND STU.SC = "100" AND STU.SN = 1001', PRACTICE);
+    expect(cells(q)).toEqual([['Carson, Brandon', '85.526316']]);
+    expect(percentText(65, 76)).toBe('85.5');
   });
 });

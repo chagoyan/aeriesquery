@@ -129,7 +129,8 @@ export function AnalysisDialog({ view, source, window: win, onClose }: Props) {
           <p>
             <strong>How the numbers work.</strong> Days present and days enrolled are seeded figures, modeled on the Aeries Attendance History fields AHS.PR and
             AHS.EN. Official Aeries percentage queries calculate <span className="mono">(( 1.0 * AHS.PR/AHS.EN * 100 ))</span> and guard with{' '}
-            <span className="mono">IF AHS.EN # 0</span>. This lab does not parse that math or the AHS table; the panel does the arithmetic in code. A student with 0 days
+            <span className="mono">IF AHS.EN # 0</span>. You can run that query in this lab: the practice AHS table holds the same seeded figures, so it gives the
+            same percentages (the panel shows one decimal). The panel itself does its arithmetic separately from the query engine. A student with 0 days
             enrolled shows &ldquo;n/a (0 days enrolled)&rdquo; and is never flagged. By default an F means an F in marking period 1.
           </p>
           <p>

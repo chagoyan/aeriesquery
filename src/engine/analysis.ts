@@ -43,7 +43,8 @@ export interface AnalysisRow {
 /**
  * The simulator analysis panel. It counts DISTINCT failing class records per student, so a record that appears twice
  * in a result counts once, and combines that count with the seeded attendance-history figures.
- * It does not parse Aeries math or read an AHS table; the arithmetic is done here in code.
+ * The arithmetic is done here in code, separately from the query engine (which has its own AHS table and math). The seeded
+ * history holds the same days present and enrolled as the practice AHS rows, so an AHS percentage query gives the same figures.
  */
 export function analyze(fails: FailRecord[], students: Student[], history: AhsRec[]): AnalysisRow[] {
   const perStudent = new Map<string, Set<string>>();

@@ -188,6 +188,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   if (process.env.SHOT_PANEL) await page.screenshot({ path: process.env.SHOT_PANEL });
   const pageText = await page.locator('.dialog[aria-labelledby="analysis-title"]').innerText();
   ok(/AHS\.EN/.test(pageText) && /Analytics/.test(pageText) && /updated nightly/.test(pageText) && /Not a paste-ready/.test(pageText), 'panel carries the AHS, nightly, Analytics and label notes');
+  ok(!/does not parse/.test(pageText) && /You can run that query in this lab/.test(pageText), 'panel no longer says the lab cannot run the AHS percentage query');
   await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
   await box.fill('LIST STU GRD STU.ID STU.LN STU.FN GRD.PD GRD.CN GRD.M1 IF GRD.M1 : D');
   await run();
