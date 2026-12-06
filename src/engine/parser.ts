@@ -455,9 +455,18 @@ export function parseQuery(text: string): ParseOutput {
         const u = up(vt);
         const qm = /^([A-Z]{3})\.(.+)$/.exec(u);
         let rf: FieldDef | undefined;
-        if (qm) {
-          if (ctx.path.includes(qm[1] as TableCode)) rf = lookupField(qm[1] as TableCode, qm[2]);
-        } else if (!ctx.multi && u !== 'NULL') {
+        if (qm && TABLE_BY_CODE[qm[1]]) {
+          // TABLE.FIELD with a real table code is a field reference, so it gets the same checks as a field in the field
+          // list. An unknown field, or a table outside the path, is an error rather than text (Simulator-assumed: the
+          // Aeries articles do not say what happens). Text that looks like this, such as ATT.NET, can be quoted.
+          const quoteHint = `To compare with the text ${vt.text} itself, put it in quotes: "${vt.text}".`;
+          const r = resolveRef(vt, p, ctx);
+          if (isDiag(r)) return bad({ ...r, detail: r.detail ? `${r.detail} ${quoteHint}` : quoteHint });
+          if (r.kind !== 'field' || r.describe) {
+            return bad(diag('unsupported', `${vt.text} cannot be the value in a comparison`, `The value after a comparison symbol can be a plain field such as STU.LN. ${quoteHint}`, p));
+          }
+          rf = r.field;
+        } else if (!qm && !ctx.multi && u !== 'NULL') {
           rf = lookupField(ctx.path[0], u);
         }
         if (u === 'NULL') {

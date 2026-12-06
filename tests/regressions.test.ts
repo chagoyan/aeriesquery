@@ -8,7 +8,7 @@ import { ahs, grd, stu } from '../src/data/helpers';
 import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult } from '../src/engine/analysis';
 import { studentKey } from '../src/engine/evaluator';
 import type { Bundle, CrsRec, FapRec, FofRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
-import { TODAY } from './fixtures';
+import { BUNDLE_A, FIX_A_GRD, TODAY } from './fixtures';
 
 function run(q: string, b: Bundle): RunOutput {
   return runQuery(q, { includeInactive: false, today: TODAY, data: b.students, grades: b.grades, att: b.att, sec: b.sec, mst: b.mst, crs: b.crs, tch: b.tch, ahs: b.ahs, cse: b.cse, fof: b.fof, fap: b.fap, con: b.con, tst: b.tst, flg: b.flg });
@@ -216,5 +216,50 @@ describe('fix 4: 504 accommodations belong to one plan', () => {
       expect(two.length).toBeGreaterThan(0);
       for (const a of b.fap!) expect(b.fof!.filter((f) => f.sc === a.sc && f.sn === a.sn && f.plan === a.plan)).toHaveLength(1);
     }
+  });
+});
+
+// Fix 5: a table-qualified value after a comparison symbol must be a real field in the query's path.
+// Hand-worked from FIX_A in fixtures.ts: 13 active students. The active students whose guardian (PG) contains their own
+// last name are the Abbotts (Allan, Beth, and Cal at school 200), Carson, Edwards, Johnson, Nelson, Owens, Robinson and
+// Nia Smith. Davidson (Marie Lopez), Garcia (Luis Perez) and Peterson (Cho Kim) do not; Max Smith and Zhang are inactive.
+const GRD_A: Bundle = { ...BUNDLE_A, grades: FIX_A_GRD };
+const errorOf = (q: string, b: Bundle = BUNDLE_A) => {
+  const o = run(q, b);
+  expect(o.ok, `${q} should be rejected`).toBe(false);
+  return o.diagnostics.find((d) => d.severity === 'error')!;
+};
+
+describe('fix 5: an invalid table-qualified value is rejected, not read as text', () => {
+  it('an unknown field of a table in the path is an error that suggests quotes for text', () => {
+    // Before the fix: = STU.XX returned no data and # STU.XX returned all 13 active students, with no message.
+    for (const q of ['LIST STU LN IF LN = STU.XX', 'LIST STU LN IF LN # STU.XX']) {
+      const d = errorOf(q);
+      expect(d.message).toBe('STU.XX is not a field code in STU');
+      expect(d.detail).toContain('put it in quotes: "STU.XX"');
+    }
+    // Before the fix: # GRD.ZZ returned every grade record of the active students (7 of the 8 in FIX_A_GRD).
+    expect(errorOf('LIST STU GRD STU.LN IF GRD.M1 # GRD.ZZ', GRD_A).message).toBe('GRD.ZZ is not a field code in GRD');
+  });
+  it('a real field of a table outside the path, or of a table the lab does not simulate, is an error', () => {
+    expect(errorOf('LIST STU LN IF LN = TCH.TE').message).toBe("TCH.TE: TCH is not in this query's table path (STU)");
+    expect(errorOf('LIST STU LN IF LN = ABS.CD').message).toBe('ABS.CD: table ABS is not simulated');
+  });
+  it('a description (?), a date part or NM cannot be the value of a comparison', () => {
+    expect(errorOf('LIST STU GRD STU.LN IF GRD.M1 = GRD.M2?', GRD_A).severity).toBe('error');
+    expect(errorOf('LIST STU LN IF BD = STU.BD.YEAR').message).toBe('STU.BD.YEAR cannot be the value in a comparison');
+    expect(errorOf('LIST STU LN IF LN = STU.NM').message).toBe('STU.NM cannot be the value in a comparison');
+  });
+  it('a valid table-qualified value still compares two fields', () => {
+    const o = run('LIST STU LN FN IF PG : STU.LN', BUNDLE_A);
+    expect(cells(o).map((r) => r.join(' ')).sort()).toEqual(
+      ['Abbott Allan', 'Abbott Beth', 'Abbott Cal', 'Carson Dana', 'Edwards Fay', 'Johnson Gus', 'Nelson Ian', 'Owens Jo', 'Robinson Lou', 'Smith Nia'].sort(),
+    );
+    expect(o.diagnostics.some((d) => d.message === 'STU.LN is treated as a field code, not as text')).toBe(true);
+  });
+  it('quoted text, and dotted words that do not start with a table code, are still text', () => {
+    expect(cells(run('LIST STU LN IF LN = "STU.XX"', BUNDLE_A))).toEqual([]);
+    expect(cells(run('LIST STU LN IF PG # XYZ.AB', BUNDLE_A))).toHaveLength(13);
+    expect(cells(run('LIST STU LN IF PG : AOL.COM', BUNDLE_A))).toEqual([]);
   });
 });
