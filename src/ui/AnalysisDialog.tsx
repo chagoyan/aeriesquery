@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CapstoneView } from '../engine/analysis';
+import type { CapstoneView, SourceStatus } from '../engine/analysis';
 import { ATTENDANCE_MIN_PERCENT, F_COUNT_MIN } from '../engine/analysis';
 import { isoToUs } from '../engine/schema';
 
 interface Props {
   /** The last STU GRD result as the panel sees it, or null before step 1 has run. */
   view: CapstoneView | null;
+  /** The query behind that result and the settings it ran with, or null before step 1 has run. */
+  source: SourceStatus | null;
   window: { start: string; end: string; schoolDays: number };
   onClose: () => void;
 }
 
 /** The separate simulator analysis panel for the capstone. It is not an Aeries screen. */
-export function AnalysisDialog({ view, window: win, onClose }: Props) {
+export function AnalysisDialog({ view, source, window: win, onClose }: Props) {
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -39,6 +41,25 @@ export function AnalysisDialog({ view, window: win, onClose }: Props) {
             Close
           </button>
         </header>
+
+        {source ? (
+          <div className="analysis-source" data-testid="analysis-source">
+            <p>
+              <strong>Reading the result of:</strong> <span className="mono">{source.query}</span>
+            </p>
+            <p className="fine">{source.context}</p>
+            {source.newer ? (
+              <p className="exercise-note try" role="status" data-testid="analysis-stale">
+                {source.newer}
+              </p>
+            ) : null}
+            {source.settingsChanged ? (
+              <p className="exercise-note try" role="status" data-testid="analysis-settings-changed">
+                {source.settingsChanged}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {!view ? (
           <p>

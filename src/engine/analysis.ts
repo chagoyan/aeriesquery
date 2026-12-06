@@ -114,3 +114,58 @@ export function capstoneView(fails: FailRecord[], expected: string[], students: 
   const valid = check.missing === 0 && check.extra === 0;
   return { check, valid, rows: valid ? analyze(fails, students, history) : null };
 }
+
+/** The query behind the result the panel reads, and the settings it ran with. */
+export interface CapstoneSource {
+  /** The query text that produced the result. */
+  query: string;
+  /** Which Run produced it. Every press of Run counts, including queries with errors and KEEP or SKIP. */
+  run: number;
+  includeInactive: boolean;
+  /** KEEP/SKIP filters active when it ran, and the students they left in view (null when there were none). */
+  filterCount: number;
+  restrict: ReadonlySet<string> | null;
+}
+
+export interface SourceStatus {
+  /** The query, on one line. */
+  query: string;
+  /** The settings the query ran with, in one sentence. */
+  context: string;
+  /** Set when something else has run since: the panel is not reading the latest query. */
+  newer: string | null;
+  /** Set when Include Inactive or the KEEP/SKIP filters are different now from when the query ran. */
+  settingsChanged: string | null;
+}
+
+function sameStudents(a: ReadonlySet<string> | null, b: ReadonlySet<string> | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.size !== b.size) return false;
+  for (const k of a) if (!b.has(k)) return false;
+  return true;
+}
+
+/**
+ * What the panel says about the result it reads, so an earlier result is never mistaken for the latest query.
+ * inView is the number of students the query could see (Include Inactive and filters applied when it ran).
+ */
+export function sourceStatus(
+  src: CapstoneSource,
+  inView: number,
+  now: { run: number; includeInactive: boolean; restrict: ReadonlySet<string> | null },
+): SourceStatus {
+  const filters = src.filterCount === 0 ? 'no KEEP/SKIP filters' : `${src.filterCount} KEEP/SKIP filter${src.filterCount === 1 ? '' : 's'}`;
+  const context = `Ran with Include Inactive ${src.includeInactive ? 'on' : 'off'} and ${filters}: ${inView} student${inView === 1 ? '' : 's'} in view.`;
+  const newer =
+    now.run > src.run
+      ? 'This is not your latest query. You have run something else since, and the panel keeps reading this result until another LIST STU GRD query runs without errors.'
+      : null;
+  const changed = [now.includeInactive !== src.includeInactive ? 'Include Inactive' : null, sameStudents(now.restrict, src.restrict) ? null : 'the KEEP/SKIP filters'].filter(
+    (x): x is string => x !== null,
+  );
+  const settingsChanged =
+    changed.length === 0
+      ? null
+      : `${changed.join(' and ').replace(/^the/, 'The')} ${changed.length === 1 && changed[0] === 'Include Inactive' ? 'has' : 'have'} changed since this query ran. The panel uses the settings it ran with. Run the step 1 query again to use the current ones.`;
+  return { query: src.query.trim().replace(/\s+/g, ' '), context, newer, settingsChanged };
+}

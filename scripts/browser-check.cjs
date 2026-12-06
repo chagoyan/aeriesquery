@@ -196,7 +196,25 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await page.getByTestId('open-analysis').click();
   ok((await page.getByTestId('analysis-warning').count()) === 1, 'panel warns when the last result is not the F records');
   ok((await page.getByTestId('analysis-table').count()) === 0 && /No students are flagged/.test(await page.getByTestId('analysis-warning').innerText()), 'and shows no table and no flags for it');
-  await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
+  const panelSource = () => page.getByTestId('analysis-source').innerText();
+  const closePanel = () => page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
+  ok(/Reading the result of:\s*LIST STU GRD .* IF GRD\.M1 : D/.test(await panelSource()) && /Include Inactive (on|off)/.test(await panelSource()), 'panel names the query its result came from and the settings it ran with');
+  ok((await page.getByTestId('analysis-stale').count()) === 0 && (await page.getByTestId('analysis-settings-changed').count()) === 0, 'and has no stale or changed-settings note right after that query');
+  await closePanel();
+  // A query with an error afterwards leaves the D result in the panel, and the panel says so.
+  await box.fill('LIST STU GRD STU.LN GRD.XX');
+  await run();
+  await page.waitForSelector('.diag.error');
+  await page.getByTestId('open-analysis').click();
+  ok(/GRD\.M1 : D/.test(await panelSource()) && (await page.getByTestId('analysis-stale').count()) === 1, 'after a query with an error the panel still names the earlier query and says it is not the latest');
+  await closePanel();
+  const inactiveBox = page.getByLabel('Include Inactive Students');
+  const wasInactive = await inactiveBox.isChecked();
+  await inactiveBox.setChecked(!wasInactive);
+  await page.getByTestId('open-analysis').click();
+  ok(/Include Inactive has changed/.test(await page.getByTestId('analysis-settings-changed').innerText()), 'panel says when Include Inactive has changed since its query ran');
+  await closePanel();
+  await inactiveBox.setChecked(wasInactive);
 
   // Phase 3: KEEP and SKIP practice mode (unlocked now)
   const rowsOf = async () => page.locator('.grid tbody tr').count();

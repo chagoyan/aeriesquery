@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { runQuery } from '../src/engine/evaluator';
 import { CHECK, PRACTICE } from '../src/data/bundles';
 import { ahs, grd, LAB_TODAY, stu } from '../src/data/helpers';
-import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult } from '../src/engine/analysis';
+import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult, sourceStatus } from '../src/engine/analysis';
+import type { CapstoneSource } from '../src/engine/analysis';
 import { studentKey } from '../src/engine/evaluator';
 import type { AhsRow, Bundle, CrsRec, FapRec, FofRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
 import { EXERCISES } from '../src/exercises/exercises';
@@ -351,5 +352,46 @@ describe('third review A: math operators work with or without spaces', () => {
   it('conditions still need a space around every entry, also after math', () => {
     expect(firstError(run('LIST STU AHS (( AHS.PR/AHS.EN )) IF AHS.EN#0', ATTEND))!.kind).toBe('missing-space');
     expect(firstError(run('LIST STU LN IF GR=12', ATTEND))!.detail).toContain('Try: GR = 12');
+  });
+});
+
+// Third review C: the capstone panel says which query its result came from and the settings it ran with,
+// and says so when something else has run since or the settings have changed.
+describe('third review C: the panel shows the source of its result', () => {
+  const step1 = 'LIST STU GRD STU.ID STU.LN   GRD.M1\n IF GRD.M1 = F';
+  const kept = new Set(['100\u00011', '100\u00012']);
+  const src = (o: Partial<CapstoneSource> = {}): CapstoneSource => ({ query: step1, run: 4, includeInactive: false, filterCount: 0, restrict: null, ...o });
+  const same = { run: 4, includeInactive: false, restrict: null };
+
+  it('right after step 1 it shows the query on one line and the settings, with no warnings', () => {
+    expect(sourceStatus(src(), 3, same)).toEqual({
+      query: 'LIST STU GRD STU.ID STU.LN GRD.M1 IF GRD.M1 = F',
+      context: 'Ran with Include Inactive off and no KEEP/SKIP filters: 3 students in view.',
+      newer: null,
+      settingsChanged: null,
+    });
+  });
+  it('the settings line counts filters and students in the singular and plural', () => {
+    expect(sourceStatus(src({ includeInactive: true, filterCount: 1, restrict: kept }), 1, { ...same, includeInactive: true, restrict: kept }).context).toBe(
+      'Ran with Include Inactive on and 1 KEEP/SKIP filter: 1 student in view.',
+    );
+    expect(sourceStatus(src({ filterCount: 2, restrict: kept }), 2, { ...same, restrict: kept }).context).toBe('Ran with Include Inactive off and 2 KEEP/SKIP filters: 2 students in view.');
+  });
+  it('after any later run, valid or not, it says this is not the latest query', () => {
+    const s = sourceStatus(src(), 3, { ...same, run: 5 });
+    expect(s.newer).toMatch(/^This is not your latest query\./);
+    expect(s.query).toBe('LIST STU GRD STU.ID STU.LN GRD.M1 IF GRD.M1 = F');
+    expect(s.settingsChanged).toBeNull();
+  });
+  it('says which settings changed since the query ran', () => {
+    expect(sourceStatus(src(), 3, { ...same, includeInactive: true }).settingsChanged).toMatch(/^Include Inactive has changed since this query ran\./);
+    expect(sourceStatus(src(), 3, { ...same, restrict: kept }).settingsChanged).toMatch(/^The KEEP\/SKIP filters have changed since this query ran\./);
+    expect(sourceStatus(src({ restrict: kept }), 2, { ...same, includeInactive: true, restrict: null }).settingsChanged).toMatch(
+      /^Include Inactive and the KEEP\/SKIP filters have changed since this query ran\./,
+    );
+  });
+  it('filters that leave the same students in view are not a change', () => {
+    expect(sourceStatus(src({ restrict: kept }), 2, { ...same, restrict: new Set(['100\u00012', '100\u00011']) }).settingsChanged).toBeNull();
+    expect(sourceStatus(src({ restrict: kept }), 2, { ...same, restrict: new Set(['100\u00011']) }).settingsChanged).not.toBeNull();
   });
 });

@@ -139,6 +139,9 @@ a { color: var(--accent); }
 .fb, .exercise-note { padding: .4rem .6rem; border-radius: 6px; font-size: .9rem; margin: .4rem 0 0; }
 .pass { background: var(--ok-bg); color: var(--ok); }
 .try { background: var(--err-bg); color: var(--err); }
+.analysis-source { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: .5rem .7rem; margin: .5rem 0; }
+.analysis-source p { margin: .2rem 0; }
+.analysis-source .mono { overflow-wrap: anywhere; }
 .complete { background: var(--ok-bg); color: var(--ok); border-radius: 6px; padding: .5rem .75rem; margin-top: .75rem; }
 .question fieldset { border: 1px solid var(--border); border-radius: 6px; margin: .5rem 0; padding: .5rem; }
 .question legend { font-weight: 600; padding: 0 .25rem; }

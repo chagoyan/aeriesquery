@@ -10,8 +10,8 @@ import { CHECK, PRACTICE } from '../data/bundles';
 import { LAB_TODAY } from '../data/helpers';
 import { EXERCISES, exerciseDone, exerciseLocked, stepKey } from '../exercises/exercises';
 import { checkStep } from '../exercises/checker';
-import { capstoneView, expectedFailRecords, failRecordsFromResult } from '../engine/analysis';
-import type { FailRecord } from '../engine/analysis';
+import { capstoneView, expectedFailRecords, failRecordsFromResult, sourceStatus } from '../engine/analysis';
+import type { CapstoneSource, FailRecord } from '../engine/analysis';
 import { studentKey, isActive } from '../engine/evaluator';
 import { HISTORY, HISTORY_WINDOW } from '../data/history';
 import { AnalysisDialog } from './AnalysisDialog';
@@ -71,7 +71,10 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
   const [queryPassed, setQueryPassed] = useState<Record<string, boolean>>({});
   const [exId, setExId] = useState<number>(() => load<number>(KEYS.exercise, 1));
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [lastGrd, setLastGrd] = useState<{ fails: FailRecord[]; includeInactive: boolean; restrict: ReadonlySet<string> | null } | null>(null);
+  // The last LIST STU GRD result, for the capstone panel, with the query and settings that produced it.
+  const [lastGrd, setLastGrd] = useState<{ fails: FailRecord[]; source: CapstoneSource } | null>(null);
+  // Counts every press of Run, so the panel can tell when something else has run since its result.
+  const [runCount, setRunCount] = useState(0);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [resultKind, setResultKind] = useState<'query' | 'filter'>('query');
   const [previewNote, setPreviewNote] = useState<string | null>(null);
@@ -135,6 +138,8 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
 
   const run = () => {
     setNote(null);
+    const runNo = runCount + 1;
+    setRunCount(runNo);
     const first = tokenize(text).tokens[0]?.text.toUpperCase();
     if (first === 'KEEP' || first === 'SKIP') {
       setResultKind('filter');
@@ -174,7 +179,7 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
     const out = runQuery(text, { includeInactive, today: LAB_TODAY, data: PRACTICE.students, grades: PRACTICE.grades, att: PRACTICE.att, sec: PRACTICE.sec, mst: PRACTICE.mst, crs: PRACTICE.crs, tch: PRACTICE.tch, ahs: PRACTICE.ahs, cse: PRACTICE.cse, fof: PRACTICE.fof, fap: PRACTICE.fap, con: PRACTICE.con, tst: PRACTICE.tst, flg: PRACTICE.flg, restrict });
     setDiagnostics(out.diagnostics);
     if (out.ok && out.result && out.result.command === 'LIST' && out.result.join?.tables.length === 1 && out.result.join.tables[0] === 'GRD') {
-      setLastGrd({ fails: failRecordsFromResult(out.result), includeInactive, restrict });
+      setLastGrd({ fails: failRecordsFromResult(out.result), source: { query: text, run: runNo, includeInactive, filterCount: filters.length, restrict } });
     }
     if (out.ok && out.result && out.result.rows.length > 0) {
       setResult(out.result);
@@ -196,9 +201,13 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
 
   const analysis = useMemo(() => {
     if (!analysisOpen || !lastGrd) return null;
-    const inView = new Set(PRACTICE.students.filter((s) => (lastGrd.includeInactive || isActive(s)) && (!lastGrd.restrict || lastGrd.restrict.has(studentKey(s)))).map(studentKey));
-    return capstoneView(lastGrd.fails, expectedFailRecords(PRACTICE.grades, inView), PRACTICE.students, HISTORY);
-  }, [analysisOpen, lastGrd]);
+    const src = lastGrd.source;
+    const inView = new Set(PRACTICE.students.filter((s) => (src.includeInactive || isActive(s)) && (!src.restrict || src.restrict.has(studentKey(s)))).map(studentKey));
+    return {
+      view: capstoneView(lastGrd.fails, expectedFailRecords(PRACTICE.grades, inView), PRACTICE.students, HISTORY),
+      source: sourceStatus(src, inView.size, { run: runCount, includeInactive, restrict }),
+    };
+  }, [analysisOpen, lastGrd, runCount, includeInactive, restrict]);
 
   const keepFromResults = () => {
     if (!result) return;
@@ -374,7 +383,8 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
 
       {analysisOpen ? (
         <AnalysisDialog
-          view={analysis}
+          view={analysis?.view ?? null}
+          source={analysis?.source ?? null}
           window={HISTORY_WINDOW}
           onClose={() => {
             setAnalysisOpen(false);
