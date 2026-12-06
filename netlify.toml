@@ -1,0 +1,9 @@
+# Netlify builds the site from this repo on every push to main.
+# Tests run first, so a failing test stops the deploy and the live site stays as it was.
+[build]
+  command = "npm test && npm run build"
+  publish = "dist"
+
+[build.environment]
+  # The Node version the lab was built and tested with.
+  NODE_VERSION = "24"
