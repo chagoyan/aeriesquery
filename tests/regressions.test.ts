@@ -7,7 +7,7 @@ import { CHECK, PRACTICE } from '../src/data/bundles';
 import { ahs, grd, stu } from '../src/data/helpers';
 import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult } from '../src/engine/analysis';
 import { studentKey } from '../src/engine/evaluator';
-import type { Bundle, CrsRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
+import type { Bundle, CrsRec, FapRec, FofRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
 import { TODAY } from './fixtures';
 
 function run(q: string, b: Bundle): RunOutput {
@@ -172,5 +172,49 @@ describe('fix 3: the capstone panel never flags from a result that is not the F 
   it('an empty result is valid when there are no F records in view', () => {
     const v = capstoneView([], [], CAP.students, CAP_HISTORY);
     expect([v.valid, v.rows]).toEqual([true, []]);
+  });
+});
+
+// Fix 4: a 504 accommodation belongs to one plan, not to the student.
+//   Avila: plan 1 ended 06/07/2024 with accommodation 04; plan 2 is active with 01 and 02.
+//   Brook: one active plan with 03.
+const fof = (sn: number, plan: number, sd: string, ed: string): FofRec => ({ sc: '100', sn, plan, mt: 'A', sd, ed, md: sd, rd: '2027-01-01' });
+const fap = (sn: number, plan: number, cd: string): FapRec => ({ sc: '100', sn, plan, cd, ac: `Accommodation ${cd}` });
+const PLANS: Bundle = {
+  students: [
+    stu('100', 1, 80001, 'Avila', 'Ana', '', 'F', 11, '2009-01-01', 'Rob Avila', 0),
+    stu('100', 2, 80002, 'Brook', 'Ben', '', 'M', 11, '2009-01-01', 'Sue Brook', 0),
+  ],
+  grades: [],
+  att: [],
+  fof: [fof(1, 1, '2023-09-12', '2024-06-07'), fof(1, 2, '2025-09-15', ''), fof(2, 1, '2025-10-01', '')],
+  fap: [fap(1, 1, '04'), fap(1, 2, '01'), fap(1, 2, '02'), fap(2, 1, '03')],
+};
+
+describe('fix 4: 504 accommodations belong to one plan', () => {
+  it('STU FOF FAP pairs each plan with its own accommodations only', () => {
+    // Before the fix each of Avila's two plans got all three of her accommodations: six rows for her, not three.
+    expect(cells(run('LIST STU FOF FAP STU.LN FOF.SD FAP.CD', PLANS))).toEqual([
+      ['Avila', '09/12/2023', '04'],
+      ['Avila', '09/15/2025', '01'],
+      ['Avila', '09/15/2025', '02'],
+      ['Brook', '10/01/2025', '03'],
+    ]);
+  });
+  it('the accommodations of active plans leave out what belonged to an ended plan', () => {
+    // Before the fix, accommodation 04 from Avila's ended plan was listed under her active plan.
+    expect(cells(run('LIST STU FOF FAP STU.LN FAP.CD IF FOF.ED = NULL', PLANS))).toEqual([
+      ['Avila', '01'],
+      ['Avila', '02'],
+      ['Brook', '03'],
+    ]);
+    expect(cells(run('LIST STU FOF FAP STU.LN FAP.CD IF FOF.ED # NULL', PLANS))).toEqual([['Avila', '04']]);
+  });
+  it('the practice and check data each have a student with an ended plan and an active plan, and every accommodation has exactly one plan', () => {
+    for (const b of [PRACTICE, CHECK]) {
+      const two = b.fof!.filter((f) => f.ed === '' && b.fof!.some((x) => x.sc === f.sc && x.sn === f.sn && x.plan !== f.plan && x.ed !== ''));
+      expect(two.length).toBeGreaterThan(0);
+      for (const a of b.fap!) expect(b.fof!.filter((f) => f.sc === a.sc && f.sn === a.sn && f.plan === a.plan)).toHaveLength(1);
+    }
   });
 });

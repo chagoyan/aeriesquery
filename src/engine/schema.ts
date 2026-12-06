@@ -225,7 +225,7 @@ export const TABLES: TableDef[] = [
   { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'A link table with no fields of its own. Aeries example queries put it before CSE (STU IDN CSE). What it really is was not documented' },
   { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records. Follows IDN' },
   { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU' },
-  { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF' },
+  { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan (linked by a plan number internal to this lab, Simulator-assumed)' },
   { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU' },
   { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU' },
   { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU. Whether a flag is the right health Y/N is a guess' },

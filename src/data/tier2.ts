@@ -12,7 +12,8 @@ const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, '
  * Derives the Tier II tables from a student list and its attendance records, so every table agrees with the others.
  * Everything is invented and deterministic (chosen by student number). AHS days enrolled and present come from the
  * seeded history when a student has a row there; otherwise 76 days enrolled and the absences found in ATT.
- * CSE and FOF rows have a blank exit date while the record is active. Pure.
+ * CSE and FOF rows have a blank exit date while the record is active. A few students have an ended 504 plan before
+ * their active one; each FAP accommodation carries the number of the plan it belongs to. Pure.
  */
 export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[] = []) {
   const histBy = new Map(history.map((h) => [`${h.sc}\u0001${h.sn}`, h]));
@@ -64,12 +65,20 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
     }
     if (s.sn % 11 === 3 || s.sn % 23 === 5) {
       const exited = s.sn % 11 !== 3;
+      let plan = 1;
+      // Some students with an active plan also have an earlier plan that ended, with its own accommodation. Each
+      // accommodation belongs to one plan, so the earlier plan's copy of notes never shows up under the active plan.
+      if (!exited && s.sn % 2 === 1) {
+        fof.push({ sc: s.sc, sn: s.sn, plan, mt: 'I', sd: iso(2023, 9, 12), ed: iso(2024, 6, 7), md: iso(2023, 9, 12), rd: iso(2024, 9, 12) });
+        fap.push({ sc: s.sc, sn: s.sn, plan, cd: '04', ac: 'Copy of class notes' });
+        plan++;
+      }
       const m = 9 + (s.sn % 3);
       const d = 1 + (s.sn % 27);
-      fof.push({ sc: s.sc, sn: s.sn, mt: ['A', 'I', 'R'][s.sn % 3], sd: iso(2025, m, d), ed: exited ? iso(2026, 5, 29) : '', md: iso(2025, m, d), rd: iso(2026, m, d) });
-      fap.push({ sc: s.sc, sn: s.sn, cd: '01', ac: 'Extended time on tests' });
-      if (s.sn % 2 === 0) fap.push({ sc: s.sc, sn: s.sn, cd: '02', ac: 'Seat near the teacher' });
-      if (s.sn % 3 === 0) fap.push({ sc: s.sc, sn: s.sn, cd: '03', ac: 'Short breaks during long tasks' });
+      fof.push({ sc: s.sc, sn: s.sn, plan, mt: ['A', 'I', 'R'][s.sn % 3], sd: iso(2025, m, d), ed: exited ? iso(2026, 5, 29) : '', md: iso(2025, m, d), rd: iso(2026, m, d) });
+      fap.push({ sc: s.sc, sn: s.sn, plan, cd: '01', ac: 'Extended time on tests' });
+      if (s.sn % 2 === 0) fap.push({ sc: s.sc, sn: s.sn, plan, cd: '02', ac: 'Seat near the teacher' });
+      if (s.sn % 3 === 0) fap.push({ sc: s.sc, sn: s.sn, plan, cd: '03', ac: 'Short breaks during long tasks' });
     }
   }
   return { ahs, cse, fof, fap, con, tst, flg };

@@ -1,6 +1,7 @@
 import type {
   Cond,
   FieldDef,
+  FapRec,
   FieldRef,
   GradeRec,
   Operand,
@@ -361,8 +362,13 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
       const by = group(opts.flg);
       for (const r of rows) for (const fl of by.get(key(r.s.sc, r.s.sn)) ?? []) next.push({ ...r, fl });
     } else if (t === 'FAP') {
-      const by = group(opts.fap);
-      for (const r of rows) for (const fp of by.get(key(r.s.sc, r.s.sn)) ?? []) next.push({ ...r, fp });
+      // FAP follows FOF, and each accommodation belongs to one plan: same school, student number and plan number. The plan
+      // number is internal to this lab (Simulator-assumed link), so a student's ended plan never lends its accommodations
+      // to the active one.
+      const planKey = (x: { sc: string; sn: number; plan: number }) => `${key(x.sc, x.sn)}\u0001${x.plan}`;
+      const by = new Map<string, FapRec[]>();
+      for (const fp of opts.fap ?? []) by.set(planKey(fp), [...(by.get(planKey(fp)) ?? []), fp]);
+      for (const r of rows) if (r.fo) for (const fp of by.get(planKey(r.fo)) ?? []) next.push({ ...r, fp });
     }
     rows = next;
     prev = t;

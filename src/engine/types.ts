@@ -81,10 +81,15 @@ export interface CseRec {
   xd: string; // Exit date, ISO, '' when active
 }
 
-/** One 504 plan (FOF). A blank exit date (ed) means the plan is active. */
+/** One 504 plan (FOF). A blank exit date (ed) means the plan is active. A student can have more than one plan. */
 export interface FofRec {
   sc: string;
   sn: number;
+  /**
+   * Plan number within the student, starting at 1 in date order. With sc and sn it is the lab's internal link from an
+   * accommodation (FAP) to its plan. It is not a field (Simulator-assumed: Aeries does not document how FAP links to FOF).
+   */
+  plan: number;
   mt: string; // Meeting type
   sd: string; // Start date, ISO
   ed: string; // Exit date, ISO, '' when active
@@ -125,10 +130,11 @@ export interface FlgRec {
   co: string; // Comment
 }
 
-/** One 504 accommodation (FAP). */
+/** One 504 accommodation (FAP). It belongs to one plan: the FOF record with the same school, student number and plan. */
 export interface FapRec {
   sc: string;
   sn: number;
+  plan: number; // the plan this accommodation belongs to (internal link, not a field)
   cd: string; // Accommodation code
   ac: string; // Accommodation details
 }
