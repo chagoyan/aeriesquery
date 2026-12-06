@@ -157,8 +157,13 @@ export interface CrsRec {
   co: string; // Course title
 }
 
-/** One teacher (TCH). All values are invented. */
+/**
+ * One teacher (TCH). All values are invented. A teacher is identified by school code plus teacher number, so teacher 21
+ * at school 100 and teacher 21 at school 200 are different people (Simulator-assumed key: Aeries documents TCH.TN
+ * linking to STU.CU but the articles read do not list TCH's key fields).
+ */
 export interface TchRec {
+  sc: string; // School
   tn: number;
   te: string; // Display name
   tf: string; // First name

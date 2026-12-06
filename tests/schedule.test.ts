@@ -37,7 +37,7 @@ describe('schedule data', () => {
   it('every section has a course and a teacher', () => {
     for (const m of PRACTICE.mst!) {
       expect(PRACTICE.crs!.some((c) => c.cn === m.cn)).toBe(true);
-      expect(PRACTICE.tch!.some((t) => t.tn === m.tn)).toBe(true);
+      expect(PRACTICE.tch!.some((t) => t.sc === m.sc && t.tn === m.tn), `teacher ${m.sc}-${m.tn}`).toBe(true);
     }
   });
   it('terms are Y, F or S only, and the derivation is deterministic', () => {

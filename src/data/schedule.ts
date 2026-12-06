@@ -56,15 +56,36 @@ const HOMEROOM: { tn: number; name: string; first: string }[] = [
   { tn: 14, name: 'Mr. Drake', first: 'Vic' },
 ];
 
-export const TCH_RECS: TchRec[] = [...HOMEROOM.map((h) => ({ tn: h.tn, name: h.name })), ...TEACHER_LIST].sort((a, b) => a.tn - b.tn).map((t) => {
-  const tln = t.tn === 0 ? 'Staff' : t.name.replace(/^M[rs]\.\s*/, '');
+// School 200 has its own teachers. Teacher numbers belong to a school, so school 200 reuses the class-teacher numbers
+// for different people. A join on teacher number alone would give a school 200 class or student a school 100 teacher.
+const SCHOOL_200: Record<number, { name: string; first: string }> = {
+  0: { name: 'Staff (placeholder)', first: 'Placeholder' },
+  21: { name: 'Ms. Wren', first: 'Amara' }, 22: { name: 'Mr. Lark', first: 'Bastian' }, 23: { name: 'Ms. Finch', first: 'Clara' },
+  24: { name: 'Mr. Heron', first: 'Dmitri' }, 31: { name: 'Ms. Swan', first: 'Esme' }, 32: { name: 'Mr. Crane', first: 'Farid' },
+  33: { name: 'Ms. Swift', first: 'Gemma' }, 34: { name: 'Mr. Teal', first: 'Hamid' }, 41: { name: 'Ms. Plover', first: 'Imogen' },
+  42: { name: 'Mr. Kestrel', first: 'Jalen' }, 51: { name: 'Ms. Linnet', first: 'Keiko' }, 52: { name: 'Mr. Osprey', first: 'Luca' },
+  53: { name: 'Ms. Egret', first: 'Mina' }, 61: { name: 'Mr. Sparrow', first: 'Nolan' }, 62: { name: 'Ms. Starling', first: 'Priya' },
+  71: { name: 'Ms. Thrush', first: 'Renata' }, 72: { name: 'Mr. Vireo', first: 'Tomas' }, 73: { name: 'Ms. Quail', first: 'Ulla' },
+};
+
+function teacher(sc: string, tn: number, name: string, first: string): TchRec {
+  const tln = tn === 0 ? 'Staff' : name.replace(/^M[rs]\.\s*/, '');
   return {
-    tn: t.tn,
-    te: t.name,
-    tf: t.tn === 0 ? 'Placeholder' : (FIRST[t.tn] ?? HOMEROOM.find((h) => h.tn === t.tn)?.first ?? 'Teacher'),
+    sc,
+    tn,
+    te: name,
+    tf: first,
     tln,
     em: `${tln.toLowerCase().replace(/[^a-z]/g, '')}@practice.invalid`,
-    id: 9000 + t.tn,
-    rm: roomFor(t.tn),
+    id: (sc === '200' ? 9200 : 9000) + tn,
+    rm: roomFor(tn),
   };
-});
+}
+
+/** Every teacher at both schools, in school then teacher-number order. School code plus teacher number is unique. */
+export const TCH_RECS: TchRec[] = [
+  ...[...HOMEROOM.map((h) => ({ tn: h.tn, name: h.name })), ...TEACHER_LIST]
+    .sort((a, b) => a.tn - b.tn)
+    .map((t) => teacher('100', t.tn, t.name, t.tn === 0 ? 'Placeholder' : (FIRST[t.tn] ?? HOMEROOM.find((h) => h.tn === t.tn)?.first ?? 'Teacher'))),
+  ...TEACHER_LIST.map((t) => teacher('200', t.tn, SCHOOL_200[t.tn].name, SCHOOL_200[t.tn].first)),
+];

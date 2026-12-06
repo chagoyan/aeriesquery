@@ -95,6 +95,7 @@ export const CRS_FIELDS: FieldDef[] = [
 ];
 
 export const TCH_FIELDS: FieldDef[] = [
+  { table: 'TCH', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Assumed', typeNote: 'Text. School code plus teacher number identifies a teacher, so school 100 and school 200 can both have a teacher 21 (Simulator-assumed key)', get: (r: Row) => r.t!.sc },
   { table: 'TCH', code: 'TN', description: 'Teacher number', type: 'number', example: '31', source: 'Aeries-hosted', typeNote: 'Number', get: (r: Row) => r.t!.tn },
   { table: 'TCH', code: 'TE', description: 'Teacher name', type: 'text', example: 'Ms. Elm', source: 'Aeries-hosted', typeNote: 'Text, display name', get: (r: Row) => r.t!.te },
   { table: 'TCH', code: 'TF', description: 'First name', type: 'text', example: 'Elena', source: 'Aeries-hosted', typeNote: 'Text, invented', get: (r: Row) => r.t!.tf },
@@ -219,7 +220,7 @@ export const TABLES: TableDef[] = [
   { code: 'SEC', description: 'Student Classes', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Student schedule: links a student to a master schedule section' },
   { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Sections: period, course, teacher, term. Reached through SEC' },
   { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Course titles. Follows MST or GRD' },
-  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. Follows STU (the student\'s teacher number, STU.CU), MST, CRS or GRD' },
+  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number (Simulator-assumed key). Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
   { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH' },
   { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'A link table with no fields of its own. Aeries example queries put it before CSE (STU IDN CSE). What it really is was not documented' },
   { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records. Follows IDN' },

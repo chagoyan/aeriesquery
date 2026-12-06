@@ -259,7 +259,8 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
   const key = (sc: string, sn: number) => `${sc}\u0001${sn}`;
   const mstBy = new Map<string, MstRec>((opts.mst ?? []).map((m) => [`${m.sc}\u0001${m.se}`, m]));
   const crsBy = new Map((opts.crs ?? []).map((c) => [c.cn, c]));
-  const tchBy = new Map((opts.tch ?? []).map((t) => [t.tn, t]));
+  // A teacher is school code plus teacher number (Simulator-assumed key), so every TCH lookup carries the school.
+  const tchBy = new Map((opts.tch ?? []).map((t) => [`${t.sc}\u0001${t.tn}`, t]));
   const mstOf = (sec: SecRec) => mstBy.get(`${sec.sc}\u0001${sec.se}`);
   const mstSorted = [...(opts.mst ?? [])].sort((a, b) => cmpText(a.sc, b.sc) || a.pd - b.pd || a.se - b.se);
 
@@ -274,7 +275,7 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
   } else if (q.table === 'CRS') {
     rows = [...(opts.crs ?? [])].sort((a, b) => cmpText(a.cn, b.cn)).map((c) => ({ s: NO_STUDENT, c }));
   } else {
-    rows = [...(opts.tch ?? [])].sort((a, b) => a.tn - b.tn).map((t) => ({ s: NO_STUDENT, t }));
+    rows = [...(opts.tch ?? [])].sort((a, b) => cmpText(a.sc, b.sc) || a.tn - b.tn).map((t) => ({ s: NO_STUDENT, t }));
   }
   if (q.tables.length === 0) return rows;
   if (q.broken) return [];
@@ -313,8 +314,8 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
           // CRS to MST: every section of the course.
           for (const m of mstSorted.filter((x) => x.cn === r.c!.cn)) next.push({ ...r, m });
         } else if (r.t) {
-          // TCH to MST: every section the teacher teaches.
-          for (const m of mstSorted.filter((x) => x.tn === r.t!.tn)) next.push({ ...r, m });
+          // TCH to MST: every section the teacher teaches at their own school.
+          for (const m of mstSorted.filter((x) => x.sc === r.t!.sc && x.tn === r.t!.tn)) next.push({ ...r, m });
         }
       }
     } else if (t === 'CRS') {
@@ -325,9 +326,12 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
       }
     } else if (t === 'TCH') {
       for (const r of rows) {
-        // Straight after STU the teacher is the student's own teacher (STU.CU; 0 means none). Otherwise it is the section's or grade's teacher.
-        const tn = prev === 'STU' ? (r.s.cu === 0 ? undefined : r.s.cu) : (r.m ?? r.g)?.tn;
-        const tc = tn === undefined ? undefined : tchBy.get(tn);
+        // Straight after STU the teacher is the student's own teacher (STU.CU; 0 means none) at the student's school.
+        // Otherwise it is the section's or grade's teacher at that section's school.
+        const cls = r.m ?? r.g;
+        const sc = prev === 'STU' ? r.s.sc : cls?.sc;
+        const tn = prev === 'STU' ? (r.s.cu === 0 ? undefined : r.s.cu) : cls?.tn;
+        const tc = tn === undefined || sc === undefined ? undefined : tchBy.get(`${sc}\u0001${tn}`);
         if (tc) next.push({ ...r, t: tc });
       }
     } else if (t === 'AHS') {

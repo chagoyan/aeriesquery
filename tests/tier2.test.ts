@@ -19,13 +19,14 @@ const active = (b: Bundle) => b.students.filter((s) => s.tg.trim() === '');
 describe('STU to TCH', () => {
   it('a student gets their own teacher through STU.CU, and a student with CU 0 has no row', () => {
     for (const b of [PRACTICE, CHECK]) {
-      const want = active(b).filter((s) => s.cu !== 0 && b.tch!.some((t) => t.tn === s.cu));
+      const want = active(b).filter((s) => s.cu !== 0 && b.tch!.some((t) => t.sc === s.sc && t.tn === s.cu));
       expect(run('LIST STU TCH STU.NM TCH.TN', b).result!.rows.length).toBe(want.length);
       expect(rows(run('LIST STU TCH STU.SC STU.SN TCH.TN', b)).every((r) => want.find((s) => s.sc === r[0] && s.sn === Number(r[1]))!.cu === Number(r[2]))).toBe(true);
+      expect(rows(run('LIST STU TCH STU.SC TCH.SC', b)).every((r) => r[0] === r[1])).toBe(true);
     }
   });
   it('every CU in the practice and check data points at a teacher record', () => {
-    for (const b of [PRACTICE, CHECK]) for (const s of b.students) if (s.cu !== 0) expect(b.tch!.some((t) => t.tn === s.cu), `CU ${s.cu}`).toBe(true);
+    for (const b of [PRACTICE, CHECK]) for (const s of b.students) if (s.cu !== 0) expect(b.tch!.some((t) => t.sc === s.sc && t.tn === s.cu), `CU ${s.sc}-${s.cu}`).toBe(true);
   });
   it('TOTAL STU TCH counts students per teacher', () => {
     const o = run('TOTAL STU TCH TCH.TE BY TCH.TE');
@@ -38,23 +39,27 @@ describe('start-anywhere paths', () => {
   it('a single table other than STU lists its own fields', () => {
     const o = run('LIST TCH');
     expect(o.result!.rows.length).toBe(PRACTICE.tch!.length);
-    expect(o.result!.columns.map((c) => c.code)).toEqual(['TN', 'TE', 'TF', 'TLN', 'EM', 'ID', 'RM']);
+    expect(o.result!.columns.map((c) => c.code)).toEqual(['SC', 'TN', 'TE', 'TF', 'TLN', 'EM', 'ID', 'RM']);
     expect(o.result!.join?.noun).toBe('teacher');
     expect(o.result!.rows.every((r) => r.key === undefined)).toBe(true);
   });
   it('MST CRS TCH gives one row per section, matching the data', () => {
-    const o = run('LIST MST CRS TCH MST.SE MST.PD CRS.CO TCH.TE IF MST.PD = 2');
+    const o = run('LIST MST CRS TCH MST.SC MST.SE MST.PD CRS.CO TCH.TE IF MST.PD = 2');
     expect(o.result!.rows.length).toBe(PRACTICE.mst!.filter((m) => m.pd === 2).length);
-    const m = PRACTICE.mst!.find((x) => x.pd === 2)!;
-    const hit = rows(o).find((r) => r[0] === String(m.se));
-    expect(hit![2]).toBe(PRACTICE.crs!.find((c) => c.cn === m.cn)!.co);
-    expect(hit![3]).toBe(PRACTICE.tch!.find((t) => t.tn === m.tn)!.te);
+    for (const m of PRACTICE.mst!.filter((x) => x.pd === 2)) {
+      const hit = rows(o).find((r) => r[0] === m.sc && r[1] === String(m.se));
+      expect(hit![3]).toBe(PRACTICE.crs!.find((c) => c.cn === m.cn)!.co);
+      expect(hit![4], `section ${m.sc}-${m.se}`).toBe(PRACTICE.tch!.find((t) => t.sc === m.sc && t.tn === m.tn)!.te);
+    }
     expect(o.result!.join?.noun).toBe('section');
   });
   it('CRS MST expands each course to its sections, and TCH MST to the teacher\'s sections', () => {
     expect(run('LIST CRS MST CRS.CN MST.SE').result!.rows.length).toBe(PRACTICE.mst!.filter((m) => PRACTICE.crs!.some((c) => c.cn === m.cn)).length);
-    const t = PRACTICE.tch!.find((x) => PRACTICE.mst!.some((m) => m.tn === x.tn))!;
-    expect(run(`LIST TCH MST TCH.TE MST.SE IF TCH.TN = ${t.tn}`).result!.rows.length).toBe(PRACTICE.mst!.filter((m) => m.tn === t.tn).length);
+    for (const t of PRACTICE.tch!.filter((x) => PRACTICE.mst!.some((m) => m.sc === x.sc && m.tn === x.tn))) {
+      const o = run(`LIST TCH MST TCH.TE MST.SC MST.SE IF TCH.SC = ${t.sc} AND TCH.TN = ${t.tn}`);
+      expect(o.result!.rows.length, `teacher ${t.sc}-${t.tn}`).toBe(PRACTICE.mst!.filter((m) => m.sc === t.sc && m.tn === t.tn).length);
+      expect(rows(o).every((r) => r[1] === t.sc)).toBe(true);
+    }
   });
   it('STU fields are rejected on a path that does not include STU', () => {
     expect(err('LIST MST STU.LN')?.message).toMatch(/STU is not in this query's table path/);

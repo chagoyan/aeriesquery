@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ABS_CODES, FIELDS_BY_TABLE, MATH_ITEMS, SPECIAL_ITEMS, STU_FIELDS, sourceLabel, TABLES } from '../engine/schema';
-import { COURSE_LIST, TEACHER_LIST } from '../data/courses';
+import { COURSE_LIST } from '../data/courses';
+import { TCH_RECS } from '../data/schedule';
 import type { SourceTag } from '../engine/types';
 import { LAB_TODAY } from '../data/helpers';
 import { isoToUs } from '../engine/schema';
@@ -32,6 +33,7 @@ const SYNTAX: { rule: string; tag: SourceTag; note?: string }[] = [
   { rule: 'When a chain breaks (LIST STU MST SEC ...), Aeries does not show an error: the query runs and says "Your query does not return any data!" The lab does the same and adds a note naming the table that does not relate.', tag: 'Official', note: 'The Table Relations article shows a broken chain returning that message.' },
   { rule: 'A path can start at STU, MST, CRS or TCH (Aeries lets any table come first; LIST MST CRS TCH is a documented query). Starting at MST, CRS or TCH has no students in it: STU fields are rejected, one row is one section, and KEEP and SKIP stay STU only. From CRS the next table is MST (every section of the course); from TCH it is MST (the teacher\u2019s sections). Other first tables (SEC, GRD, ATT ...) are not simulated.', tag: 'Aeries-hosted', note: 'LIST MST CRS TCH and LIST CRS MST TCH appear in the Aeries Scheduling Queries article. Which joins work from each start is partly Simulator-assumed.' },
   { rule: 'STU TCH links each student to their own teacher through the student\u2019s teacher number (STU.CU). A student whose CU is 0 has no teacher and gets no row. After a class table (MST or GRD) TCH is the class teacher instead.', tag: 'Aeries-hosted', note: 'STU TCH appears in many Aeries class-list and birthday-by-teacher queries; the STU.CU link is shown by the attendance query that compares ATT.TN with STU.CU.' },
+  { rule: 'A teacher is identified by school code plus teacher number (TCH.SC and TCH.TN), so teacher numbers belong to a school: school 200 reuses numbers 0 and 21 to 73 for its own teachers. STU TCH looks the teacher up at the student\u2019s school, MST TCH and GRD TCH at the class\u2019s school, and TCH MST lists only the sections at the teacher\u2019s school.', tag: 'Assumed', note: 'Aeries documents that TCH.TN links to STU.CU. The support articles read do not list the TCH key fields, so the school part of the key is the simulator\u2019s.' },
   { rule: 'STU AHS adds yearly attendance totals (EN days enrolled, PR present, AB absent, AU unexcused, TD tardies). STU TCH AHS also works. STU FOF lists 504 plans and STU FOF FAP adds the accommodations (one row each). CSE (special education) follows IDN: STU IDN CSE, or STU TCH IDN CSE. IDN is a link table with no fields in this lab; what it really is was not documented.', tag: 'Aeries-hosted', note: 'Chains copied from the Aeries Attendance and Special Education query articles. All IEP, 504 and attendance values here are invented.' },
   { rule: 'STU CON lists the parents and guardians of each student (CON.EM email, CON.CP mobile phone, CON.TL telephone, CON.PC primary contact Y or N, CON.OR order, CON.RL relationship, CON.CD record type). STU TST lists test records; the Summative ELPAC overall level is TST.PL on the record with TST.ID = ELPAC and TST.PT = 0. STU FLG lists medical alert flags. For a Y or N column, list the students who have a record and treat everyone else as N.', tag: 'Aeries-hosted', note: 'CON fields come from the Aeries Contacts and ParentSquare mapping articles; TST.ID, PT, PL and SS from the Aeries Test Specific Information - ELPAC article; FLG from the Medical queries article. Which CON.CD code means parent, the TST.TD and FLG.TC meanings, and whether a flag is the right health Y/N are Simulator-assumed. All people, emails and phone numbers are invented.' },
   { rule: 'NULL tests for a date that was never entered: FOF.ED = NULL finds active 504 plans, # NULL finds ended ones. A blank text value is still " ".', tag: 'Aeries-hosted', note: 'Aeries queries use both = NULL and = " ".' },
@@ -40,7 +42,7 @@ const SYNTAX: { rule: string; tag: SourceTag; note?: string }[] = [
   { rule: 'MST.SM is the term. Aeries examples use F for the fall term. This lab uses Y (year-long), F (fall) and S (spring); which course gets which is invented.', tag: 'Assumed', note: 'MST.SM = F appears in Aeries Scheduling queries.' },
   { rule: 'In a multi-table query every field is written with its table (STU.LN, GRD.M1, MST.PD) in the field list, after BY and after IF. A bare field code is rejected with the qualified spelling suggested.', tag: 'Official', note: 'Aeries documents qualified fields, but a few published examples omit them. Requiring them everywhere is a documented simplification (Simulator-assumed).' },
   { rule: 'A related table joins to STU on school code plus student number, so a student number that two schools both use never matches across schools. A student with no related records gives no rows.', tag: 'Assumed', note: 'The pasted attendance SQL joins on school code plus student number (Secondary). The Aeries query articles name SN or ID as the link and do not mention school code.' },
-  { rule: 'One row is one grade record (GRD), one attendance record (ATT) or one class (SEC). SEC links to MST by section (SE); MST links to CRS by course (CN) and to TCH by teacher (TN); GRD carries its own course and teacher numbers. The results window shows the record count, and the student count when it differs. TOTAL STU GRD IF ... with no fields counts matching records.', tag: 'Assumed' },
+  { rule: 'One row is one grade record (GRD), one attendance record (ATT) or one class (SEC). SEC links to MST by section (SE); MST links to CRS by course (CN) and to TCH by school and teacher number (SC and TN); GRD carries its own course and teacher numbers. The results window shows the record count, and the student count when it differs. TOTAL STU GRD IF ... with no fields counts matching records.', tag: 'Assumed' },
   { rule: 'Joined rows sort by student last name, then first name, then the first related table (GRD: period, course number, section; ATT: date, code; SEC: period, section). BY overrides this and ties keep that order.', tag: 'Assumed', note: 'Aeries does not document the default order for joined queries.' },
   { rule: 'Include Inactive Students applies to the STU side of a multi-table query.', tag: 'Assumed' },
   { rule: 'KEEP STU IF condition and SKIP STU IF condition (practice mode, unlocked after exercises 1 to 9). Run previews the matching students: KEEP shows the students kept, SKIP the students excluded. Filters stack, and every later LIST or TOTAL, including two-table queries, applies them to the STU side.', tag: 'Official', note: 'KEEP and SKIP page and Intermediate Query. One Aeries page says KEEP, SKIP and CHANGE are not available to teachers, while the KEEP and SKIP page lists no prerequisites; your own account may differ. Related tables after STU are not simulated (documented simplification).' },
@@ -216,7 +218,7 @@ export function Reference() {
         <h2 id="ref-courses">Invented courses, teachers and sections (GRD, SEC, MST, CRS and TCH data)</h2>
         <p className="fine">
           The fictional school has periods 1 to 7, and a period 8 that holds only after-school athletics. Course numbers, titles and teacher names are
-          invented (Simulator-assumed). Teacher number 0 is a placeholder. Each class gets a section number (MST.SE) that is unique within its school, in period, course order; core academic courses run all year (MST.SM = Y) and electives, PE and athletics run one semester (MST.SM = S). The values Y and S come from an Aeries sample result; which course gets which is invented. Rooms, first names and email addresses (all ending @practice.invalid) are invented too.
+          invented (Simulator-assumed). Teacher number 0 is a placeholder. Both schools share the course catalog, but each school has its own teachers: school 200 reuses the class-teacher numbers for different people. Each class gets a section number (MST.SE) that is unique within its school, in period, course order; core academic courses run all year (MST.SM = Y) and electives, PE and athletics run one semester (MST.SM = S). The values Y and S come from an Aeries sample result; which course gets which is invented. Rooms, first names and email addresses (all ending @practice.invalid) are invented too.
         </p>
         <div className="table-scroll" tabIndex={0} aria-label="Courses table">
           <table className="ref-table">
@@ -242,7 +244,11 @@ export function Reference() {
             </tbody>
           </table>
         </div>
-        <p className="fine">Teachers: {TEACHER_LIST.map((t) => `${t.tn} ${t.name}`).join('; ')}.</p>
+        {['100', '200'].map((sc) => (
+          <p key={sc} className="fine">
+            Teachers at school {sc}: {TCH_RECS.filter((t) => t.sc === sc).map((t) => `${t.tn} ${t.te}`).join('; ')}.
+          </p>
+        ))}
       </section>
 
       <section className="card" aria-labelledby="ref-syntax">
