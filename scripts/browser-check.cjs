@@ -63,9 +63,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const st = await page.getByTestId('status-line').innerText();
   ok(/Enter related table code/.test(st) && /Aeries wording/.test(st), 'after table: related table wording tagged Aeries');
 
-  // not simulated items
-  await page.locator('[data-panel="math"] button').first().click({ force: true });
-  ok(/Not simulated/i.test(await page.locator('.note').innerText()), 'math item shows Not simulated');
+  // not simulated items (math became simulated in Phase 6, so check a Special item that still is not)
+  await page.locator('[data-panel="special"] button:has(.chip-code:text-is("BARCODE"))').first().click({ force: true });
+  ok(/Not simulated/i.test(await page.locator('.note').innerText()), 'BARCODE shows Not simulated');
 
   // invalid table + empty result messages
   await box.fill('LIST XYZ');
@@ -118,14 +118,17 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await page.getByRole('button', { name: /Reset exercise progress/ }).click();
   let guard = 0;
   const seen = new Set();
-  while (guard++ < 40) {
+  while (guard++ < 100) { // 16 exercises, 43 steps: about 58 rounds counting the Next clicks
     const title = await page.locator('.ex-detail h3').innerText();
     const solBtn = page.getByRole('button', { name: 'Show example solution' });
     if (!(await solBtn.count()) && (await page.locator('.question').count())) {
-      // A question-only step (exercise 11 step 2): open the analysis panel first, then answer.
-      await page.getByTestId('open-analysis').click();
-      await page.waitForSelector('[data-testid="analysis-table"]');
-      await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
+      // A question-only step. Exercise 11 step 2 needs the analysis panel opened first;
+      // the others (exercises 13 and 14) are answered directly.
+      if (await page.getByTestId('open-analysis').count()) {
+        await page.getByTestId('open-analysis').click();
+        await page.waitForSelector('[data-testid="analysis-table"]');
+        await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
+      }
       const n2 = await page.locator('.question input[type=radio]').count();
       for (let i = 0; i < n2; i++) {
         await page.locator('.question input[type=radio]').nth(i).check();
@@ -160,7 +163,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   }
   console.log('   exercises completed:', [...seen].join(' | '));
   const doneBadges = await page.locator('.ex-badge', { hasText: 'Done' }).count();
-  ok(doneBadges >= 11, `exercises marked Done: ${doneBadges}`);
+  ok(doneBadges === 16, `exercises marked Done: ${doneBadges} of 16`);
 
   // Phase 4: the capstone analysis panel
   await page.locator('.ex-btn', { hasText: '90% attendance' }).click();
