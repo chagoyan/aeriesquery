@@ -10,7 +10,7 @@ import { CHECK, PRACTICE } from '../data/bundles';
 import { LAB_TODAY } from '../data/helpers';
 import { EXERCISES, exerciseDone, exerciseLocked, stepKey } from '../exercises/exercises';
 import { checkStep } from '../exercises/checker';
-import { analyze, compareWithExpected } from '../engine/analysis';
+import { capstoneView, expectedFailRecords, failRecordsFromResult } from '../engine/analysis';
 import type { FailRecord } from '../engine/analysis';
 import { studentKey, isActive } from '../engine/evaluator';
 import { HISTORY, HISTORY_WINDOW } from '../data/history';
@@ -174,8 +174,7 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
     const out = runQuery(text, { includeInactive, today: LAB_TODAY, data: PRACTICE.students, grades: PRACTICE.grades, att: PRACTICE.att, sec: PRACTICE.sec, mst: PRACTICE.mst, crs: PRACTICE.crs, tch: PRACTICE.tch, ahs: PRACTICE.ahs, cse: PRACTICE.cse, fof: PRACTICE.fof, fap: PRACTICE.fap, con: PRACTICE.con, tst: PRACTICE.tst, flg: PRACTICE.flg, restrict });
     setDiagnostics(out.diagnostics);
     if (out.ok && out.result && out.result.command === 'LIST' && out.result.join?.tables.length === 1 && out.result.join.tables[0] === 'GRD') {
-      const fails = out.result.rows.filter((r) => r.key && r.rec).map((r) => ({ key: r.key as string, rec: r.rec as string }));
-      setLastGrd({ fails, includeInactive, restrict });
+      setLastGrd({ fails: failRecordsFromResult(out.result), includeInactive, restrict });
     }
     if (out.ok && out.result && out.result.rows.length > 0) {
       setResult(out.result);
@@ -197,12 +196,8 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
 
   const analysis = useMemo(() => {
     if (!analysisOpen || !lastGrd) return null;
-    const rows = analyze(lastGrd.fails, PRACTICE.students, HISTORY);
     const inView = new Set(PRACTICE.students.filter((s) => (lastGrd.includeInactive || isActive(s)) && (!lastGrd.restrict || lastGrd.restrict.has(studentKey(s)))).map(studentKey));
-    const expected = PRACTICE.grades
-      .filter((g) => g.m1 === 'F' && inView.has(studentKey(g)))
-      .map((g) => `${studentKey(g)}\u0001${g.pd}\u0001${g.cn}\u0001${g.se}`);
-    return { rows, check: compareWithExpected(lastGrd.fails.map((f) => f.rec), expected) };
+    return capstoneView(lastGrd.fails, expectedFailRecords(PRACTICE.grades, inView), PRACTICE.students, HISTORY);
   }, [analysisOpen, lastGrd]);
 
   const keepFromResults = () => {
@@ -379,8 +374,7 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
 
       {analysisOpen ? (
         <AnalysisDialog
-          rows={analysis ? analysis.rows : null}
-          check={analysis ? analysis.check : null}
+          view={analysis}
           window={HISTORY_WINDOW}
           onClose={() => {
             setAnalysisOpen(false);

@@ -2,6 +2,7 @@ import type {
   Cond,
   FieldDef,
   FieldRef,
+  GradeRec,
   Operand,
   Query,
   JoinInfo,
@@ -51,6 +52,11 @@ import { parseQuery } from './parser';
 
 export function studentKey(s: { sc: string; sn: number }): string {
   return `${s.sc}\u0001${s.sn}`;
+}
+
+/** Identity of one grade (class) record: the student plus period, course and section. */
+export function gradeRecKey(g: GradeRec): string {
+  return `${studentKey(g)}\u0001${g.pd}\u0001${g.cn}\u0001${g.se}`;
 }
 
 /** A student is active when STU.TG is blank. The code "I" marks an inactive student in this lab. */
@@ -406,7 +412,7 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
     const refs = defaultRefs(q);
     const out: ResultRow[] = rows.map((s) => {
       const cells = refs.map((r) => cellFor(r, s, opts.today));
-      const rec = s.g ? `${studentKey(s.s)}\u0001${s.g.pd}\u0001${s.g.cn}\u0001${s.g.se}` : undefined;
+      const rec = s.g ? gradeRecKey(s.g) : undefined;
       return { key: q.table === 'STU' ? studentKey(s.s) : undefined, rec, cells: cells.map((c) => c.text), sortKeys: cells.map((c) => c.key) };
     });
     return finish({ command: 'LIST', columns: refs.map(columnFor), rows: out, includeInactive: opts.includeInactive });

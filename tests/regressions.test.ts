@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { runQuery } from '../src/engine/evaluator';
 import { CHECK, PRACTICE } from '../src/data/bundles';
-import { grd, stu } from '../src/data/helpers';
+import { ahs, grd, stu } from '../src/data/helpers';
+import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult } from '../src/engine/analysis';
+import { studentKey } from '../src/engine/evaluator';
 import type { Bundle, CrsRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
 import { TODAY } from './fixtures';
 
@@ -92,5 +94,83 @@ describe('fix 1: teachers are school code plus teacher number', () => {
     const t100 = PRACTICE.tch!.find((t) => t.sc === '100' && t.tn === 21)!;
     const t200 = PRACTICE.tch!.find((t) => t.sc === '200' && t.tn === 21)!;
     expect(t100.te).not.toBe(t200.te);
+  });
+});
+
+// Fix 3: the capstone panel flags only from exactly the M1 = F records in view.
+//   Avila: F in periods 1 and 2.            95 of 100 days present.
+//   Brook: F in period 1, D in period 2,     95 of 100 days present.
+//          C in period 3.
+//   Cruz (inactive): F in periods 1 and 2.   95 of 100 days present.
+// The M1 = F records of the active students are Avila-1, Avila-2 and Brook-1. Avila (2 Fs, 95%) is the only rightful flag.
+const CAP: Bundle = {
+  students: [
+    stu('100', 1, 70001, 'Avila', 'Ana', '', 'F', 11, '2009-01-01', 'Rob Avila', 0),
+    stu('100', 2, 70002, 'Brook', 'Ben', '', 'M', 11, '2009-01-01', 'Sue Brook', 0),
+    stu('100', 3, 70003, 'Cruz', 'Cam', '', 'M', 11, '2009-01-01', 'Lia Cruz', 0, 'I'),
+  ],
+  grades: [
+    grd('100', 1, 1, '1130', 1, 23, 'F', 'D'),
+    grd('100', 1, 2, '2230', 1, 33, 'F', 'C'),
+    grd('100', 2, 1, '1130', 1, 23, 'F', 'C'),
+    grd('100', 2, 2, '2230', 1, 33, 'D', 'C'),
+    grd('100', 2, 3, '3320', 1, 42, 'C', 'B'),
+    grd('100', 3, 1, '1130', 1, 23, 'F', 'F'),
+    grd('100', 3, 2, '2230', 1, 33, 'F', 'F'),
+  ],
+  att: [],
+};
+const CAP_HISTORY = [ahs('100', 1, 100, 95), ahs('100', 2, 100, 95), ahs('100', 3, 100, 95)];
+const activeKeys = new Set([studentKey({ sc: '100', sn: 1 }), studentKey({ sc: '100', sn: 2 })]);
+const panelFor = (q: string) => {
+  const o = run(q, CAP);
+  expect(o.ok).toBe(true);
+  return capstoneView(failRecordsFromResult(o.result!), expectedFailRecords(CAP.grades, activeKeys), CAP.students, CAP_HISTORY);
+};
+const flagged = (rows: { name: string; flagged: boolean }[] | null) => (rows ?? []).filter((r) => r.flagged).map((r) => r.name);
+
+describe('fix 3: the capstone panel never flags from a result that is not the F records', () => {
+  it('the step 1 result (exactly the M1 = F records in view) is valid and flags only Avila', () => {
+    const v = panelFor('LIST STU GRD STU.ID STU.LN GRD.PD GRD.M1 IF GRD.M1 = F');
+    expect(v.valid).toBe(true);
+    expect(v.check).toEqual({ missing: 0, extra: 0 });
+    expect(v.rows!.map((r) => [r.name, r.fCount, r.flagged])).toEqual([
+      ['Avila, Ana', 2, true],
+      ['Brook, Ben', 1, false],
+    ]);
+  });
+  it('a result that adds D marks flags nobody, although counting its rows would have flagged Brook', () => {
+    const q = 'LIST STU GRD STU.ID GRD.M1 IF GRD.M1 = F OR GRD.M1 = D';
+    // What the panel used to do: count every row, so Brook's F and D made two "F records".
+    expect(flagged(analyze(failRecordsFromResult(run(q, CAP).result!), CAP.students, CAP_HISTORY))).toEqual(['Avila, Ana', 'Brook, Ben']);
+    const v = panelFor(q);
+    expect(v.valid).toBe(false);
+    expect(v.check).toEqual({ missing: 0, extra: 1 });
+    expect(v.rows).toBeNull();
+  });
+  it('a result with no condition, or only D marks, flags nobody', () => {
+    const all = panelFor('LIST STU GRD STU.ID GRD.M1');
+    expect([all.valid, all.check, all.rows]).toEqual([false, { missing: 0, extra: 2 }, null]);
+    const d = panelFor('LIST STU GRD STU.ID GRD.M1 IF GRD.M1 : D');
+    expect([d.valid, d.check, d.rows]).toEqual([false, { missing: 3, extra: 1 }, null]);
+  });
+  it('a result that leaves out some F records flags nobody', () => {
+    const v = panelFor('LIST STU GRD STU.ID GRD.M1 IF GRD.M1 = F AND GRD.PD = 1');
+    expect([v.valid, v.check, v.rows]).toEqual([false, { missing: 1, extra: 0 }, null]);
+  });
+  it('the expected records follow the students in view: inactive students and KEEP/SKIP filters change them', () => {
+    expect(expectedFailRecords(CAP.grades, activeKeys)).toHaveLength(3);
+    expect(expectedFailRecords(CAP.grades, new Set([studentKey({ sc: '100', sn: 1 })]))).toHaveLength(2);
+    const allThree = new Set([...activeKeys, studentKey({ sc: '100', sn: 3 })]);
+    expect(expectedFailRecords(CAP.grades, allThree)).toHaveLength(5);
+    // With Include Inactive ticked, the inactive student's two Fs belong in the step 1 result and Cruz is flagged too.
+    const o = runQuery('LIST STU GRD STU.ID GRD.M1 IF GRD.M1 = F', { includeInactive: true, today: TODAY, data: CAP.students, grades: CAP.grades, att: [] });
+    const v = capstoneView(failRecordsFromResult(o.result!), expectedFailRecords(CAP.grades, allThree), CAP.students, CAP_HISTORY);
+    expect(v.valid).toBe(true);
+    expect(flagged(v.rows)).toEqual(['Avila, Ana', 'Cruz, Cam']);
+  });
+  it('an empty result is valid when there are no F records in view', () => {
+    const v = capstoneView([], [], CAP.students, CAP_HISTORY);
+    expect([v.valid, v.rows]).toEqual([true, []]);
   });
 });

@@ -195,6 +195,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await closeDlg();
   await page.getByTestId('open-analysis').click();
   ok((await page.getByTestId('analysis-warning').count()) === 1, 'panel warns when the last result is not the F records');
+  ok((await page.getByTestId('analysis-table').count()) === 0 && /No students are flagged/.test(await page.getByTestId('analysis-warning').innerText()), 'and shows no table and no flags for it');
   await page.locator('.dialog[aria-labelledby="analysis-title"] .dialog-head button').click();
 
   // Phase 3: KEEP and SKIP practice mode (unlocked now)

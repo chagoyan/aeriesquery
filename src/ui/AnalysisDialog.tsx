@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AnalysisRow, ResultCheck } from '../engine/analysis';
+import type { CapstoneView } from '../engine/analysis';
 import { ATTENDANCE_MIN_PERCENT, F_COUNT_MIN } from '../engine/analysis';
 import { isoToUs } from '../engine/schema';
 
 interface Props {
-  rows: AnalysisRow[] | null;
-  check: ResultCheck | null;
+  /** The last STU GRD result as the panel sees it, or null before step 1 has run. */
+  view: CapstoneView | null;
   window: { start: string; end: string; schoolDays: number };
   onClose: () => void;
 }
 
 /** The separate simulator analysis panel for the capstone. It is not an Aeries screen. */
-export function AnalysisDialog({ rows, check, window: win, onClose }: Props) {
+export function AnalysisDialog({ view, window: win, onClose }: Props) {
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -23,6 +23,7 @@ export function AnalysisDialog({ rows, check, window: win, onClose }: Props) {
     return () => window_removeKey(onKey);
   }, [onClose]);
 
+  const rows = view?.rows ?? null;
   const shown = rows ? rows.filter((r) => !onlyFlagged || r.flagged) : [];
   const flaggedCount = rows ? rows.filter((r) => r.flagged).length : 0;
 
@@ -39,10 +40,16 @@ export function AnalysisDialog({ rows, check, window: win, onClose }: Props) {
           </button>
         </header>
 
-        {!rows ? (
+        {!view ? (
           <p>
             Run the step 1 query first (a LIST STU GRD query with results). The panel reads that result: each row is one class record, and the panel counts the
             distinct records for each student.
+          </p>
+        ) : !rows ? (
+          <p className="exercise-note try" role="status" data-testid="analysis-warning">
+            <strong>No students are flagged.</strong> The panel only flags from the step 1 result: exactly the F marks in marking period 1 (LIST STU GRD ... IF GRD.M1 = F).
+            Your last result is not that: {view.check.extra} record{view.check.extra === 1 ? ' in it is' : 's in it are'} not M1 = F, and {view.check.missing} F record
+            {view.check.missing === 1 ? ' is' : 's are'} missing. Run the step 1 query again, then reopen this panel.
           </p>
         ) : (
           <>
@@ -53,12 +60,6 @@ export function AnalysisDialog({ rows, check, window: win, onClose }: Props) {
               Flag rule: attendance of at least {ATTENDANCE_MIN_PERCENT}.0% and {F_COUNT_MIN} or more F records. The unrounded ratio is compared. Reporting window:{' '}
               {isoToUs(win.start)} through {isoToUs(win.end)} ({win.schoolDays} school days, seeded).
             </p>
-            {check && (check.missing > 0 || check.extra > 0) ? (
-              <p className="exercise-note try" role="status" data-testid="analysis-warning">
-                Your last result is not exactly the F marks in marking period 1: {check.extra} record{check.extra === 1 ? '' : 's'} in it {check.extra === 1 ? 'is' : 'are'} not
-                M1 = F, and {check.missing} F record{check.missing === 1 ? ' is' : 's are'} missing. The panel counts what you ran.
-              </p>
-            ) : null}
             <label className="check">
               <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} />
               <span>Show only flagged students</span>

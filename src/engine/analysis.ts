@@ -1,5 +1,5 @@
-import type { AhsRec, Student } from './types';
-import { studentKey } from './evaluator';
+import type { AhsRec, GradeRec, ResultSet, Student } from './types';
+import { gradeRecKey, studentKey } from './evaluator';
 
 /** The capstone's flag rule: attendance at least 90.0% AND two or more F marks (thresholds are Simulator-assumed). */
 export const ATTENDANCE_MIN_PERCENT = 90;
@@ -84,4 +84,33 @@ export function compareWithExpected(learnerRecs: string[], expectedRecs: string[
   const got = new Set(learnerRecs);
   const want = new Set(expectedRecs);
   return { missing: [...want].filter((r) => !got.has(r)).length, extra: [...got].filter((r) => !want.has(r)).length };
+}
+
+/** The records the panel reads from a LIST STU GRD result: one per result row, whatever its mark. */
+export function failRecordsFromResult(result: ResultSet): FailRecord[] {
+  return result.rows.filter((r) => r.key && r.rec).map((r) => ({ key: r.key as string, rec: r.rec as string }));
+}
+
+/** Every M1 = F class record of the students in view (Include Inactive and KEEP/SKIP applied): what step 1 returns. */
+export function expectedFailRecords(grades: GradeRec[], inView: ReadonlySet<string>): string[] {
+  return grades.filter((g) => g.m1 === 'F' && inView.has(studentKey(g))).map(gradeRecKey);
+}
+
+export interface CapstoneView {
+  check: ResultCheck;
+  /** The last result is exactly the M1 = F records in view. */
+  valid: boolean;
+  /** The panel table, or null when the result is not valid: the panel never flags anyone from other records. */
+  rows: AnalysisRow[] | null;
+}
+
+/**
+ * What the panel shows for the last STU GRD result. Flags come only from a result that is exactly the M1 = F records in
+ * view. A result with other marks, or with F records missing, gets the comparison and no table, so a D, an unfiltered
+ * list or a partial list can never produce an intervention flag (Simulator-assumed behavior of this lab's panel).
+ */
+export function capstoneView(fails: FailRecord[], expected: string[], students: Student[], history: AhsRec[]): CapstoneView {
+  const check = compareWithExpected(fails.map((f) => f.rec), expected);
+  const valid = check.missing === 0 && check.extra === 0;
+  return { check, valid, rows: valid ? analyze(fails, students, history) : null };
 }
