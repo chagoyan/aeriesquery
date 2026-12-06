@@ -9,7 +9,7 @@ Open `dist/index.html` in a browser (single file, works offline). Type queries o
     npm install
     npm run dev        # dev server
     npm run build      # typecheck + single-file build to dist/index.html
-    npm test           # 220 engine, join, checker, data and UI-logic tests
+    npm test           # 346 engine, join, checker, data and UI-logic tests
     npm run e2e        # Playwright browser check against dist (needs `playwright` installed)
 
 ## Scope
