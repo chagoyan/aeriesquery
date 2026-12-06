@@ -4,10 +4,12 @@
 import { describe, expect, it } from 'vitest';
 import { runQuery } from '../src/engine/evaluator';
 import { CHECK, PRACTICE } from '../src/data/bundles';
-import { ahs, grd, stu } from '../src/data/helpers';
+import { ahs, grd, LAB_TODAY, stu } from '../src/data/helpers';
 import { analyze, capstoneView, expectedFailRecords, failRecordsFromResult } from '../src/engine/analysis';
 import { studentKey } from '../src/engine/evaluator';
-import type { Bundle, CrsRec, FapRec, FofRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
+import type { AhsRow, Bundle, CrsRec, FapRec, FofRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
+import { EXERCISES } from '../src/exercises/exercises';
+import { checkStep } from '../src/exercises/checker';
 import { BUNDLE_A, FIX_A_GRD, TODAY } from './fixtures';
 
 function run(q: string, b: Bundle): RunOutput {
@@ -261,5 +263,93 @@ describe('fix 5: an invalid table-qualified value is rejected, not read as text'
     expect(cells(run('LIST STU LN IF LN = "STU.XX"', BUNDLE_A))).toEqual([]);
     expect(cells(run('LIST STU LN IF PG # XYZ.AB', BUNDLE_A))).toHaveLength(13);
     expect(cells(run('LIST STU LN IF PG : AOL.COM', BUNDLE_A))).toEqual([]);
+  });
+});
+
+// Third review A: + - * / need no spaces inside (( )), as in Aeries' own (( 1.0 * AHS.PR/AHS.EN * 100 )).
+//   Avila: 80 enrolled, 72 present, 8 absent.  1.0 * 72 / 80 * 100 = 90.0;   100 * 72 / 80 = 90;  80 - 8 = 72.
+//   Brook: 76 enrolled, 65 present, 11 absent. 1.0 * 65 / 76 * 100 = 85.526316 (6 places); 100 * 65 / 76 = 85 (whole); 76 - 11 = 65.
+//   Cole:  0 enrolled, left out by IF AHS.EN # 0.
+const ahsRow = (sn: number, en: number, pr: number): AhsRow => ({ sc: '100', sn, yr: '2026-2027', scl: '100', en, pr, ab: en - pr, ae: 0, au: en - pr, td: 0, su: 0 });
+const ATTEND: Bundle = {
+  students: [
+    stu('100', 1, 81001, 'Avila', 'Ana', '', 'F', 11, '2009-01-01', 'Rob Avila', 0),
+    stu('100', 2, 81002, 'Brook', 'Ben', '', 'M', 11, '2009-01-01', 'Sue Brook', 0),
+    stu('100', 3, 81003, 'Cole', 'Cy', '', 'M', 11, '2009-01-01', 'Al Cole', 0),
+  ],
+  grades: [],
+  att: [],
+  ahs: [ahsRow(1, 80, 72), ahsRow(2, 76, 65), ahsRow(3, 0, 0)],
+};
+const firstError = (o: RunOutput) => o.diagnostics.find((d) => d.severity === 'error');
+
+describe('third review A: math operators work with or without spaces', () => {
+  it('the official Aeries example (( 1.0 * AHS.PR/AHS.EN * 100 )) runs and gives the decimal percent', () => {
+    // Before the fix: "AHS.PR/AHS.EN is not a field code", followed by a list of date functions.
+    const o = run('LIST STU AHS STU.LN (( 1.0 * AHS.PR/AHS.EN * 100 )) IF AHS.EN # 0', ATTEND);
+    expect(cells(o)).toEqual([
+      ['Avila', '90.0'],
+      ['Brook', '85.526316'],
+    ]);
+    expect(o.result!.columns[1].code).toBe('(( 1.0 * AHS.PR / AHS.EN * 100 ))');
+  });
+  it('no spaces at all inside (( )) gives the same values, including subtraction and parentheses', () => {
+    expect(cells(run('LIST STU AHS STU.LN (( 1.0*AHS.PR/AHS.EN*100 )) IF AHS.EN # 0', ATTEND))).toEqual([
+      ['Avila', '90.0'],
+      ['Brook', '85.526316'],
+    ]);
+    expect(cells(run('LIST STU AHS STU.LN (( 100*AHS.PR/AHS.EN )) IF AHS.EN # 0', ATTEND))).toEqual([
+      ['Avila', '90'],
+      ['Brook', '85'],
+    ]);
+    expect(cells(run('LIST STU AHS STU.LN (( AHS.EN-AHS.AB )) IF AHS.EN # 0', ATTEND))).toEqual([
+      ['Avila', '72'],
+      ['Brook', '65'],
+    ]);
+    // 100 * (80 - 8) / 80 = 90 and 100 * (76 - 11) / 76 = 85, whole numbers.
+    expect(cells(run('LIST STU AHS STU.LN (( 100*(AHS.EN-AHS.AB)/AHS.EN )) IF AHS.EN # 0', ATTEND))).toEqual([
+      ['Avila', '90'],
+      ['Brook', '85'],
+    ]);
+  });
+  it('spaced and unspaced math get the same column label', () => {
+    const label = (m: string) => run(`LIST STU AHS ${m} IF AHS.EN # 0`, ATTEND).result!.columns[0].code;
+    expect(label('(( 100 * AHS.PR / AHS.EN ))')).toBe('(( 100 * AHS.PR / AHS.EN ))');
+    expect(label('(( 100*AHS.PR/AHS.EN ))')).toBe('(( 100 * AHS.PR / AHS.EN ))');
+    expect(label('(( 100 * ahs.pr/AHS.EN ))')).toBe('(( 100 * AHS.PR / AHS.EN ))');
+  });
+  it('exercise 14 accepts the unspaced and the official forms', () => {
+    const [whole, decimal] = EXERCISES.find((e) => e.id === 14)!.steps;
+    const bundles = [PRACTICE, CHECK];
+    expect(checkStep(whole, 'LIST STU AHS STU.NM AHS.PR AHS.EN (( 100*AHS.PR/AHS.EN )) IF AHS.EN # 0', false, bundles, LAB_TODAY).pass).toBe(true);
+    expect(checkStep(decimal, 'LIST STU AHS STU.NM AHS.PR AHS.EN (( 1.0 * AHS.PR/AHS.EN * 100 )) IF AHS.EN # 0', false, bundles, LAB_TODAY).pass).toBe(true);
+    // Writing it without spaces does not make the whole-number step accept the decimal version.
+    expect(checkStep(whole, 'LIST STU AHS STU.NM AHS.PR AHS.EN (( 1.0*AHS.PR/AHS.EN*100 )) IF AHS.EN # 0', false, bundles, LAB_TODAY).pass).toBe(false);
+  });
+  it('(( and )) still need a space, and the suggestion keeps them together', () => {
+    // Before the fix the suggestion was ( ( 1.0*AHS.PR/AHS.EN*100 ) ), which is not math.
+    const glued = firstError(run('LIST STU AHS STU.LN ((1.0*AHS.PR/AHS.EN*100)) IF AHS.EN # 0', ATTEND))!;
+    expect(glued.kind).toBe('missing-space');
+    expect(glued.detail).toContain('Try: (( 1.0*AHS.PR/AHS.EN*100 ))');
+    expect(glued.token).toBe(4);
+    const end = firstError(run('LIST STU AHS STU.LN (( 1.0 * AHS.PR/AHS.EN * 100)) IF AHS.EN # 0', ATTEND))!;
+    expect(end.kind).toBe('missing-space');
+    expect(end.detail).toContain('Try: 100 ))');
+    expect(end.token).toBe(9);
+  });
+  it('a mistake inside unspaced math is explained, and points at the entry it is in', () => {
+    // Tokens: LIST STU AHS (( AHS.PR/*AHS.EN )) -> the entry is token 4.
+    const twoOps = firstError(run('LIST STU AHS (( AHS.PR/*AHS.EN ))', ATTEND))!;
+    expect(twoOps.message).toBe('A number or a field is missing before "*"');
+    expect(twoOps.token).toBe(4);
+    expect(firstError(run('LIST STU AHS (( AHS.PR/ ))', ATTEND))!.message).toMatch(/ends too early/);
+    const unknown = firstError(run('LIST STU AHS (( AHS.PR/AHS.XX ))', ATTEND))!;
+    expect(unknown.message).toBe('AHS.XX is not a field code in AHS');
+    expect(unknown.token).toBe(4);
+    expect(unknown.detail ?? '').not.toMatch(/date functions/);
+  });
+  it('conditions still need a space around every entry, also after math', () => {
+    expect(firstError(run('LIST STU AHS (( AHS.PR/AHS.EN )) IF AHS.EN#0', ATTEND))!.kind).toBe('missing-space');
+    expect(firstError(run('LIST STU LN IF GR=12', ATTEND))!.detail).toContain('Try: GR = 12');
   });
 });

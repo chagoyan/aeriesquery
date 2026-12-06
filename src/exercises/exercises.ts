@@ -463,12 +463,12 @@ export const EXERCISES: Exercise[] = [
     optional: true,
     unlockAfter: 8,
     intro:
-      'AHS holds a student\'s yearly attendance totals: days enrolled (EN), present (PR), absent (AB), unexcused (AU) and tardies (TD). A calculation goes between (( and )) in the field list. Whole numbers divide to a whole number, so write 1.0 * first when you want decimals. Every part of the calculation needs a space around it.',
+      'AHS holds a student\'s yearly attendance totals: days enrolled (EN), present (PR), absent (AB), unexcused (AU) and tardies (TD). A calculation goes between (( and )) in the field list. Whole numbers divide to a whole number, so write 1.0 * first when you want decimals. Put a space after (( and before )); inside, + - * / work with or without spaces, so AHS.PR/AHS.EN is fine.',
     example: { query: 'LIST STU AHS STU.NM AHS.EN AHS.AB (( AHS.EN - AHS.AB ))', note: 'Days enrolled minus days absent.' },
     steps: [
       {
         task: 'Show STU.NM, AHS.PR, AHS.EN and the whole-number percent present: (( 100 * AHS.PR / AHS.EN )). Some students have 0 days enrolled, so leave them out with IF AHS.EN # 0.',
-        hint: 'LIST STU AHS, the three fields, then (( 100 * AHS.PR / AHS.EN )) with a space around every piece, then IF AHS.EN # 0.',
+        hint: 'LIST STU AHS, the three fields, then (( 100 * AHS.PR / AHS.EN )), then IF AHS.EN # 0.',
         solution: 'LIST STU AHS STU.NM AHS.PR AHS.EN (( 100 * AHS.PR / AHS.EN )) IF AHS.EN # 0',
         required: ['STU.NM', 'AHS.PR', 'AHS.EN', '(( 100 * AHS.PR / AHS.EN ))'],
         ordered: false,

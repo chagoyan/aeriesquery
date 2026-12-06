@@ -63,6 +63,16 @@ function splitGlued(t: string): string {
   return t.replace(/(>=|<=|[=#<>:;()])/g, ' $1 ').replace(/\s+/g, ' ').trim();
 }
 
+/** Characters that can appear in a math entry: numbers, field codes (with ?) and + - * / ( ). */
+const MATH_CHARS = /^[A-Za-z0-9.?+\-*/()]+$/;
+/** Splits one math entry into its numbers, fields and operators: AHS.PR/AHS.EN becomes AHS.PR, /, AHS.EN. */
+const MATH_PIECE = /[+\-*/()]|[^+\-*/()]+/g;
+
+/** The same text with a space after a leading (( and before a trailing )). */
+function spaceMathEnds(t: string): string {
+  return t.replace(/^\(\(/, '(( ').replace(/\)\)$/, ' ))');
+}
+
 /** The tables in a query's path. A path of more than one table requires table-qualified fields. */
 interface Ctx {
   path: TableCode[];
@@ -186,6 +196,9 @@ export function parseQuery(text: string): ParseOutput {
   }
 
   // Pre-scan for glued tokens and syntax this lab does not simulate.
+  // Between (( and )) the operators + - * / and parentheses need no spaces (Aeries' own examples write AHS.PR/AHS.EN),
+  // so math entries are left to parseMath, which splits them.
+  let inMath = false;
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
     if (tok.quoted) {
@@ -195,6 +208,20 @@ export function parseQuery(text: string): ParseOutput {
       continue;
     }
     const t = tok.text;
+    const tu = t.toUpperCase();
+    if (t === '((') inMath = true;
+    else if (t === '))' || tu === 'BY' || tu === 'IF') inMath = false;
+    else if (inMath && MATH_CHARS.test(t)) continue;
+    else if (t.startsWith('((')) {
+      return fail(
+        diag(
+          'missing-space',
+          `"${t}" is missing a space`,
+          `Put a space after (( and before )). Inside the math, + - * / need no spaces. Try: ${spaceMathEnds(t)}`,
+          i,
+        ),
+      );
+    }
     if (t === '\\') {
       return fail(diag('unsupported', '\\ is not simulated in this lab', 'The \\ new-line character (label layout) is not part of this build.', i));
     }
@@ -273,42 +300,72 @@ export function parseQuery(text: string): ParseOutput {
   }
 
   // Math: (( expression )) in a field list. Numbers with a decimal point are decimals, the rest whole numbers.
+  // + - * / and parentheses may be written with or without spaces: AHS.PR/AHS.EN and AHS.PR / AHS.EN are the same.
   const parseMath = (start: number): { ref: FieldRef; next: number } | Diagnostic => {
     let end = start + 1;
     while (end < tokens.length && !(tokens[end].text === '))' && !tokens[end].quoted)) end++;
-    if (end >= tokens.length) return diag('syntax', 'A math expression was opened with (( and never closed', 'End it with )), with a space on each side.', start);
-    const inner = tokens.slice(start + 1, end);
+    if (end >= tokens.length) {
+      const glued = tokens.slice(start + 1).findIndex((x) => !x.quoted && x.text.endsWith('))'));
+      if (glued >= 0) {
+        const g = tokens[start + 1 + glued];
+        return diag('missing-space', `"${g.text}" is missing a space before ))`, `Put a space before )). Try: ${spaceMathEnds(g.text)}`, start + 1 + glued);
+      }
+      return diag('syntax', 'A math expression was opened with (( and never closed', 'End it with )), with a space before it.', start);
+    }
+    // Each piece is a number, a field, an operator or a parenthesis, with the index of the entry it came from.
+    const inner: { tok: Token; idx: number }[] = [];
+    for (let j = start + 1; j < end; j++) {
+      const tj = tokens[j];
+      if (tj.quoted) {
+        inner.push({ tok: tj, idx: j });
+        continue;
+      }
+      for (const m of tj.text.matchAll(MATH_PIECE)) {
+        const at = tj.start + m.index!;
+        inner.push({ tok: { text: m[0], start: at, end: at + m[0].length, quoted: false }, idx: j });
+      }
+    }
     if (inner.length === 0) return diag('missing-value', 'Nothing between (( and ))', 'For example: (( 100 * AHS.PR / AHS.EN )).', start);
+    const label: string[] = [];
     let k = 0;
-    const err = (message: string, detail?: string): Diagnostic => diag('syntax', message, detail, start + 1 + Math.min(k, inner.length - 1));
+    const err = (message: string, detail?: string): Diagnostic => diag('syntax', message, detail, inner[Math.min(k, inner.length - 1)].idx);
+    const isOp = (x: Token | undefined, ops: string): boolean => !!x && !x.quoted && x.text.length === 1 && ops.includes(x.text);
     const factor = (): MathNode | Diagnostic => {
-      const tk0 = inner[k];
+      const tk0 = inner[k]?.tok;
       if (!tk0) return err('The math expression ends too early', 'A number or a field has to follow each + - * /.');
-      if (!tk0.quoted && tk0.text === '(') {
+      if (isOp(tk0, '(')) {
+        label.push('(');
         k++;
         const e = expr();
         if ('severity' in e) return e;
-        if (!inner[k] || inner[k].text !== ')') return err('A closing parenthesis ) is missing inside the math');
+        if (!isOp(inner[k]?.tok, ')')) return err('A closing parenthesis ) is missing inside the math');
+        label.push(')');
         k++;
         return e;
       }
+      if (isOp(tk0, '+-*/)')) {
+        return err(`A number or a field is missing before "${tk0.text}"`, 'Put a number or a field on each side of + - * /, for example (( 100 * AHS.PR / AHS.EN )).');
+      }
       if (!tk0.quoted && /^\d+(\.\d+)?$/.test(tk0.text)) {
+        label.push(tk0.text);
         k++;
         return { t: 'num', v: Number(tk0.text), dec: tk0.text.includes('.') };
       }
-      const r = resolveRef(tk0, start + 1 + k, ctx);
+      const r = resolveRef(tk0, inner[k].idx, ctx);
       if (isDiag(r)) return r;
       if (r.kind !== 'field' || r.describe || r.field.type !== 'number') {
-        return diag('bad-value', `${tk0.text} is not a number field`, 'Math works on numbers and number fields, like AHS.PR or GR.', start + 1 + k);
+        return diag('bad-value', `${tk0.text} is not a number field`, 'Math works on numbers and number fields, like AHS.PR or GR.', inner[k].idx);
       }
+      label.push(r.label);
       k++;
       return { t: 'field', field: r.field };
     };
     const term = (): MathNode | Diagnostic => {
       let l = factor();
       if ('severity' in l) return l;
-      while (inner[k] && (inner[k].text === '*' || inner[k].text === '/') && !inner[k].quoted) {
-        const op = inner[k].text as '*' | '/';
+      while (isOp(inner[k]?.tok, '*/')) {
+        const op = inner[k].tok.text as '*' | '/';
+        label.push(op);
         k++;
         const r = factor();
         if ('severity' in r) return r;
@@ -319,8 +376,9 @@ export function parseQuery(text: string): ParseOutput {
     const expr = (): MathNode | Diagnostic => {
       let l = term();
       if ('severity' in l) return l;
-      while (inner[k] && (inner[k].text === '+' || inner[k].text === '-') && !inner[k].quoted) {
-        const op = inner[k].text as '+' | '-';
+      while (isOp(inner[k]?.tok, '+-')) {
+        const op = inner[k].tok.text as '+' | '-';
+        label.push(op);
         k++;
         const r = term();
         if ('severity' in r) return r;
@@ -330,8 +388,9 @@ export function parseQuery(text: string): ParseOutput {
     };
     const node = expr();
     if ('severity' in node) return node;
-    if (k < inner.length) return err(`Unexpected "${inner[k].text}" in the math`, 'Put + - * / between numbers and fields, with a space around each.');
-    return { ref: { kind: 'math', node, label: `(( ${inner.map((x) => x.text).join(' ')} ))` }, next: end + 1 };
+    if (k < inner.length) return err(`Unexpected "${inner[k].tok.text}" in the math`, 'Put + - * / between numbers and fields.');
+    // The column label is the expression with one space around each piece, so AHS.PR/AHS.EN and AHS.PR / AHS.EN label alike.
+    return { ref: { kind: 'math', node, label: `(( ${label.join(' ')} ))` }, next: end + 1 };
   };
 
   // Fields

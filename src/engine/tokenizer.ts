@@ -21,7 +21,8 @@ export function normalizeQuotes(text: string): string {
 /**
  * Splits a query into space-separated tokens. Aeries requires a space between every
  * entry, so the tokenizer does not split on operator characters; the parser reports
- * glued tokens as "missing space". Text inside straight double quotes is one token.
+ * glued tokens as "missing space". The exception is math between (( and )), where the
+ * parser splits AHS.PR/AHS.EN into its pieces. Text inside straight double quotes is one token.
  */
 export function tokenize(raw: string): TokenizeResult {
   const text = normalizeQuotes(raw);

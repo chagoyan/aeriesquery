@@ -46,7 +46,7 @@ export const PANEL_TIPS: Record<string, Tip> = {
     exampleNote: 'Seniors with full name, birthdate and age',
   },
   math: {
-    text: 'Wrap arithmetic in (( and )) in a LIST field list, with a space around every piece. Whole numbers divide to a whole number, so start with 1.0 * for decimals. Dividing by zero is an error: leave those rows out with IF.',
+    text: 'Wrap arithmetic in (( and )) in a LIST field list, with a space after (( and before )). Inside, + - * / work with or without spaces. Whole numbers divide to a whole number, so start with 1.0 * for decimals. Dividing by zero is an error: leave those rows out with IF.',
     example: 'LIST STU AHS STU.NM AHS.PR AHS.EN (( 1.0 * AHS.PR / AHS.EN * 100 )) IF AHS.EN # 0',
     exampleNote: 'Percent of days present, as a decimal',
   },
