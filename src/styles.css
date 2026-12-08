@@ -16,16 +16,15 @@
   /* Orange used as text: the darker orange keeps at least 4.5:1 on white and light gray. */
   --accent-ink: var(--chs-orange-dark);
   --accent-text: #ffffff;
-  --hl: #fff3c4;
-  --hl-border: #c99a00;
+  /* Highlights (next-step panels, KEEP/SKIP banner, Simulator-assumed tags): a light tint of the CHS orange. */
+  --hl: #fde6d4;
+  --hl-border: var(--chs-orange);
   --ok-bg: #e3f4e6;
   --ok: #1d6b2f;
   --err-bg: #fde8e8;
   --err: #a11d1d;
   --info-bg: #e6eefb;
   --info: #1d4a96;
-  --banner: #3a2a00;
-  --banner-bg: #ffd966;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
@@ -41,16 +40,14 @@
     --accent-strong: #f0a868;
     --accent-ink: #e8773f;
     --accent-text: #1a1a1a;
-    --hl: #4a3d10;
-    --hl-border: #e0b400;
+    --hl: #3d2414;
+    --hl-border: #e8773f;
     --ok-bg: #173424;
     --ok: #7fdc99;
     --err-bg: #3d1b1b;
     --err: #ff9d9d;
     --info-bg: #1a2a47;
     --info: #9cc0ff;
-    --banner: #ffe9a8;
-    --banner-bg: #5a4500;
   }
 }
 * { box-sizing: border-box; }
@@ -69,7 +66,6 @@ a { color: var(--accent-ink); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.banner { background: var(--banner-bg); color: var(--banner); text-align: center; font-weight: 600; font-size: .85rem; padding: .3rem 1rem; }
 .top { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; background: var(--chs-black); color: var(--chs-white); border-bottom: 4px solid var(--chs-orange); }
 .top h1 { color: var(--chs-white); }
 .top .fine { color: var(--chs-orange-light); }

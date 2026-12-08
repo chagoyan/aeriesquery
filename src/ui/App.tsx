@@ -17,9 +17,6 @@ export function App() {
   const addFilter = (entry: Omit<FilterEntry, 'id'>) => setFilters((fs) => [...fs, { ...entry, id: fs.reduce((m, f) => Math.max(m, f.id), 0) + 1 }]);
   return (
     <div className="app">
-      <div className="banner" role="note">
-        Unofficial practice simulator &middot; Fictional data
-      </div>
       <FilterBanner filters={filters} inView={restrict ? restrict.size : PRACTICE.students.length} onUndo={() => setFilters((fs) => fs.slice(0, -1))} onReset={() => setFilters([])} />
       <header className="top">
         <div className="brand">
@@ -44,7 +41,7 @@ export function App() {
         </div>
         {tab === 'reference' ? <Reference /> : null}
       </div>
-      <footer className="foot">Unofficial practice simulator &middot; Fictional data &middot; Not affiliated with Aeries Software</footer>
+      <footer className="foot">Fictional data &middot; Not affiliated with Aeries Software</footer>
     </div>
   );
 }

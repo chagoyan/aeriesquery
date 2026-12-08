@@ -17,7 +17,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const gridText = async () => (await page.locator('.grid').innerText()).replace(/\s+/g, ' ');
   const closeDlg = () => page.locator('.dialog.results .dialog-head button').click();
 
-  ok(await page.locator('.banner').isVisible(), 'banner visible on Practice');
+  ok((await page.locator('.banner').count()) === 0 && !/Unofficial/.test(await page.locator('body').innerText()), 'no unofficial-simulator notice');
+  ok(/Not affiliated with Aeries Software/.test(await page.locator('footer.foot').innerText()), 'footer still says not affiliated with Aeries Software');
+  const hlColors = await page.locator('.panel.hl').first().evaluate((e) => { const c = getComputedStyle(e); return `${c.backgroundColor} ${c.borderTopColor}`; });
+  ok(hlColors === 'rgb(253, 230, 212) rgb(193, 84, 28)', `next-step highlight is the orange tint, not yellow (${hlColors})`);
   // Branding: the CHS Technology Pathway logo is the favicon and is in the header, and the build is still one file.
   const icon = await page.locator('link[rel="icon"]').getAttribute('href');
   ok(/^data:image\/png;base64,/.test(icon || ''), 'favicon is the logo, inlined in the page');
@@ -347,7 +350,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
 
   // reference tab
   await page.getByRole('button', { name: 'Reference', exact: true }).click();
-  ok(await page.locator('.banner').isVisible(), 'banner visible on Reference');
   ok(await page.locator('a[href^="https://support.aeries.com"]').count() >= 10, 'source URLs present');
   const refText = (await page.locator('.reference').innerText()).replace(/\s+/g, ' ');
   ok(!/\\u[0-9a-f]{4}/i.test(refText), 'Reference shows no raw \\u escape codes');
