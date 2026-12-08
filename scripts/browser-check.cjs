@@ -325,6 +325,18 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await page.getByRole('button', { name: 'Reference', exact: true }).click();
   ok(await page.locator('.banner').isVisible(), 'banner visible on Reference');
   ok(await page.locator('a[href^="https://support.aeries.com"]').count() >= 10, 'source URLs present');
+  const refText = (await page.locator('.reference').innerText()).replace(/\s+/g, ' ');
+  ok(!/\\u[0-9a-f]{4}/i.test(refText), 'Reference shows no raw \\u escape codes');
+  ok(/Tables other than [^.]*\bCON\b[^.]*\bTST\b[^.]*\bFLG\b/.test(refText) && !/DIS, ADS, DSP, FLG/.test(refText), 'Not simulated list counts CON, TST and FLG as simulated');
+  ok(/Load \(QRY Read\), Save \(QRY Update\)/.test(refText) && /COL \(Colleges\)/.test(refText) && /STU\.RC1 \(Race1\)/.test(refText), 'Reference lists button permissions and the not-simulated tables and fields');
+  await page.getByRole('button', { name: 'Practice', exact: true }).click();
+  await box.fill('LIST COL ID NM');
+  await run();
+  ok(/Table COL \(Colleges\) is not simulated/.test(await page.locator('.diags').innerText()), 'a real table the lab lacks says not simulated, not Invalid table code');
+  await box.fill('LIST STU ID FN LN RC1 BY RC1');
+  await run();
+  ok(/RC1 is an Aeries field that this lab does not simulate/.test(await page.locator('.diags').innerText()), 'a real field the lab lacks says not simulated');
+  await page.getByRole('button', { name: 'Reference', exact: true }).click();
 
   // narrow viewport
   await page.setViewportSize({ width: 375, height: 800 });

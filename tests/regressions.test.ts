@@ -413,3 +413,66 @@ describe('third review D: the panel and an AHS percentage query agree', () => {
     expect(percentText(65, 76)).toBe('85.5');
   });
 });
+
+// Beginning Query article (modified 11/19/2026). Its example queries name real tables and fields that the lab does not
+// simulate; they must say "not simulated", not look like typos. Its simulated examples must keep running.
+describe('Beginning Query examples', () => {
+  const errorOf = (q: string) => run(q, PRACTICE).diagnostics.find((d) => d.severity === 'error')!;
+  it('every example the lab simulates runs', () => {
+    for (const q of [
+      'LIST STU',
+      'LIST STU SN LN FN SX GR',
+      'LIST STU SN LN FN SX GR BY GR',
+      'LIST STU SN LN FN SX GR BY GR IF SX = F',
+      'TOTAL STU GR BY GR',
+      'TOTAL STU CU GR BY CU GR',
+      'LIST STU ID FN LN GR IF GR = 12',
+      'LIST STU FN LN GR SX IF GR = 12 AND SX = M',
+      'LIST STU FN LN GR SX IF GR = 10 OR GR = 12',
+      'LIST STU FN LN GR SX IF GR > 10',
+      'LIST STU FN LN GR SX IF GR < 11',
+      'LIST STU FN LN GR SX IF GR # 10',
+      'LIST STU FN LN GR SX IF LN : SON',
+      'LIST STU FN LN GR PG IF PG ; LN',
+      'LIST STU ID FN LN IF CU = 0',
+      'TOTAL STU CU BY CU',
+      'LIST STU ID FN LN SX GR BD CU BY BD CU',
+    ]) {
+      expect(run(q, PRACTICE).ok, q).toBe(true);
+    }
+  });
+  it('a real table from the examples says it is not simulated; a made-up code is still an invalid table code', () => {
+    const names: Record<string, string> = { COL: 'Colleges', LOC: 'District schools', LKR: 'Lockers', EMP: 'Employers for work permits', REQ: 'Graduation requirements', CTL: 'Tests' };
+    for (const [code, name] of Object.entries(names)) {
+      const d = errorOf(`LIST ${code} CD NM`);
+      expect([d.kind, d.message]).toEqual(['unsupported', `Table ${code} (${name}) is not simulated`]);
+    }
+    expect(errorOf('LIST STU COL').message).toBe('Table COL (Colleges) is not simulated');
+    expect(errorOf('LIST STU LN IF LN = COL.NM').message).toBe('COL.NM: table COL is not simulated');
+    const bad = errorOf('LIST XYZ');
+    expect([bad.message, bad.wording]).toEqual(['Invalid table code', 'Aeries wording']);
+  });
+  it('a real field from the examples says it is not simulated, wherever it is used', () => {
+    // Before: "RC1 is not a field code in STU", as if it were a typo.
+    const rc1 = errorOf('LIST STU ID FN LN GR RC1 BY GR RC1');
+    expect([rc1.kind, rc1.message]).toEqual(['unsupported', 'RC1 is an Aeries field that this lab does not simulate']);
+    expect(rc1.detail).toBe('RC1 (Race1) appears in the Aeries Beginning Query examples. The Fields panel lists the STU fields this lab has.');
+    expect(errorOf('LIST STU ID FN LN RC1 BY RC1').message).toBe('RC1 is an Aeries field that this lab does not simulate');
+    expect(errorOf('TOTAL STU RC1 GR BY RC1 GR').message).toBe('RC1 is an Aeries field that this lab does not simulate');
+    expect(errorOf('LIST STU ID FN LN IF ETH = " "').message).toBe('ETH is an Aeries field that this lab does not simulate');
+    expect(errorOf('LIST STU ID FN LN NS NG NT').message).toBe('NS is an Aeries field that this lab does not simulate');
+    expect(errorOf('LIST STU GRD STU.NT GRD.M1').message).toBe('STU.NT is an Aeries field that this lab does not simulate');
+    const tt = errorOf('LIST TCH TN ID TE TT EM RM');
+    expect([tt.message, tt.detail]).toEqual(['TT is an Aeries field that this lab does not simulate', 'TT appears in the Aeries Beginning Query examples. The Fields panel lists the TCH fields this lab has.']);
+    expect(errorOf('LIST CRS CN CO NA S1 DE LO HI E1').message).toBe('NA is an Aeries field that this lab does not simulate');
+    // A code that is not a real field is still treated as a typo.
+    expect(errorOf('LIST STU ID XX1').message).toBe('XX1 is not a field code in STU');
+  });
+  it('TOTAL: a missing BY field and a different order get different messages', () => {
+    expect(errorOf('TOTAL STU GR').message).toBe('TOTAL needs a BY that lists every field');
+    expect(errorOf('TOTAL STU CU GR BY CU').message).toBe('BY must list the same fields, in the same order');
+    const order = errorOf('TOTAL STU CU GR BY GR CU');
+    expect(order.message).toBe('BY lists the TOTAL fields in a different order');
+    expect(order.detail).toBe('Fields: CU GR. BY: GR CU. This lab requires the same order, as in every Aeries example. Try: BY CU GR');
+  });
+});

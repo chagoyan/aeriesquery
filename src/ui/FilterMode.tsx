@@ -58,8 +58,8 @@ export function FilterModePanel({ unlocked, doneCount, filters, inView }: PanelP
       ) : (
         <>
           <p className="fine">
-            This mode simulates features that depend on Aeries permissions: one Aeries page says KEEP, SKIP and CHANGE are not available to teachers, while the
-            KEEP and SKIP page lists no prerequisites. Your own account may differ. Type <span className="mono">KEEP STU IF condition</span> or{' '}
+            This mode simulates features that depend on Aeries permissions: the Beginning Query article says KEEP, SKIP and CHANGE are not available to
+            teachers, while the KEEP and SKIP page lists no prerequisites. Your own account may differ. Type <span className="mono">KEEP STU IF condition</span> or{' '}
             <span className="mono">SKIP STU IF condition</span>. Run shows the matching students (KEEP shows the students kept, SKIP the students excluded) and
             adds the filter. Filters stack, and every later LIST or TOTAL, including two-table queries, sees only the students still in view. Related tables
             after STU are not supported here. Exercise checks ignore these filters.

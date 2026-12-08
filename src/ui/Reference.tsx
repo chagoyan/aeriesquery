@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ABS_CODES, FIELDS_BY_TABLE, MATH_ITEMS, SPECIAL_ITEMS, STU_FIELDS, sourceLabel, TABLES } from '../engine/schema';
+import { ABS_CODES, BASES, FIELDS_BY_TABLE, MATH_ITEMS, NOT_SIMULATED_FIELDS, SIMULATED_TABLES, SPECIAL_ITEMS, STU_FIELDS, sourceLabel, TABLES } from '../engine/schema';
 import { COURSE_LIST } from '../data/courses';
 import { TCH_RECS } from '../data/schedule';
 import type { SourceTag } from '../engine/types';
@@ -9,6 +9,13 @@ import { isoToUs } from '../engine/schema';
 function SourceBadge({ tag }: { tag: SourceTag }) {
   return <span className={`tag tag-${tag.toLowerCase()}`}>{sourceLabel(tag)}</span>;
 }
+
+/** Real tables the lab recognizes but does not simulate (from the table list), for the Not simulated section. */
+const NOT_SIMULATED_TABLES = TABLES.filter((t) => !t.simulated).map((t) => `${t.code} (${t.description})`);
+/** Real fields from the Beginning Query examples that the lab does not have, written TABLE.FIELD. */
+const NOT_SIMULATED_FIELD_LIST = Object.entries(NOT_SIMULATED_FIELDS)
+  .map(([table, fields]) => Object.entries(fields ?? {}).map(([code, name]) => `${table}.${code}${name ? ` (${name})` : ''}`).join(', '))
+  .join('; ');
 
 const SYNTAX: { rule: string; tag: SourceTag; note?: string }[] = [
   { rule: 'A query is: command, table, fields, BY sort fields, IF condition. Every entry is separated by a space.', tag: 'Official', note: 'Beginning Query, Advanced Query' },
@@ -23,12 +30,13 @@ const SYNTAX: { rule: string; tag: SourceTag; note?: string }[] = [
   { rule: 'A value written TABLE.FIELD whose first part is a table code (STU.LN, GRD.M1, TCH.TE) is always read as a field. It must be a field of a table in the query\u2019s path, or the query stops with a message saying what is wrong, as it would in the field list. To compare with text that looks like that, such as an att.net email domain, put it in quotes. Other words with a dot, such as AOL.COM, are text.', tag: 'Assumed', note: 'The Aeries articles read do not say what happens to an invalid field code after IF. The lab refuses rather than silently comparing with the text, which made = return nothing and # return everything.' },
   { rule: 'Text comparisons ignore upper and lower case. Numbers compare as numbers and dates compare as dates, written MM/DD/YYYY.', tag: 'Assumed' },
   { rule: 'BY accepts several fields. DESC, REV or ^ after a field reverses that field. Ties keep the default order (last name, first name).', tag: 'Official', note: 'Reverse keywords: Advanced Query. Tie order is Simulator-assumed.' },
-  { rule: 'TOTAL STU f1 f2 BY f1 f2 counts records for each combination. Every field must be in BY, in the same order.', tag: 'Official', note: 'Beginning Query, Intermediate Query' },
+  { rule: 'TOTAL STU f1 f2 BY f1 f2 counts records for each combination. Every field in a TOTAL query must also be listed after BY.', tag: 'Official', note: 'Beginning Query, Intermediate Query' },
+  { rule: 'This lab also requires BY to list the TOTAL fields in the same order as the field list, as every Aeries example does.', tag: 'Assumed', note: 'Neither article states an order rule; their examples always use the same order.' },
   { rule: 'TOTAL STU with no fields and no BY gives one overall count. The count column is named Count.', tag: 'Assumed', note: 'The Aeries examples show TOTAL with fields; the no-field form and the column name are the simulator’s.' },
   { rule: 'STU.NM shows "Last, First". STU.MI shows the first letter of the middle name. Neither can be used in TOTAL or after IF. Both NM and STU.NM are accepted.', tag: 'Official', note: 'Restrictions: Intermediate Query. Accepting both spellings, and the same limits for MI, are Simulator-assumed.' },
   { rule: 'Date functions follow a date field: .DAY, .MONTH, .YEAR, and .YEARS (years from the date to today). They work in the field list and after IF, as in IF STU.BD.MONTH = 12. Date fields include STU.BD, ATT.DT, CSE.ED, CSE.XD and the FOF dates.', tag: 'Official', note: 'Intermediate Query and the user manual show IF STU.BD.MONTH = 12. Using them after BY and in TOTAL is Simulator-assumed. A date never entered counts as 0. The lab counts completed years as of a fixed today.' },
   { rule: `"Today" is fixed at ${isoToUs(LAB_TODAY)} so age answers never change from one day to the next.`, tag: 'Assumed', note: 'Real Aeries uses the current date.' },
-  { rule: 'Result grid: click a column header to sort ascending, again for descending, again to clear. Each column has a Filter and a Clear. Results show 400 records per page.', tag: 'Official', note: 'Intermediate Query. The filter keeps rows containing the typed text (Simulator-assumed).' },
+  { rule: 'Result grid: click a column header to sort ascending, again for descending, again to clear. Each column has a Filter and a Clear. Results show 400 records per page. In Aeries 400 is the default, and the page size can be changed at the bottom of the results window; the lab always uses 400.', tag: 'Official', note: 'Beginning Query (default 400, page size can be changed) and Intermediate Query. The filter keeps rows containing the typed text (Simulator-assumed).' },
   { rule: 'Table-qualified fields such as STU.LN are accepted in a single-table query.', tag: 'Assumed' },
   { rule: 'A multi-table query is LIST or TOTAL, then STU, then related tables in order: LIST STU SEC MST CRS TCH ... Each table must relate to the one before it. STU relates to SEC, GRD, ATT, TCH, AHS, IDN, FOF, CON, TST and FLG; SEC to MST; MST to CRS and TCH; GRD to CRS and TCH; CRS to TCH; IDN to CSE; FOF to FAP. In Aeries the picker lists only tables related to the last table you chose.', tag: 'Official', note: 'Aeries Table Relations article: STU SEC MST CRS TCH works. The Aeries Grade Reporting and Medical queries use STU GRD CRS TCH, and the Scheduling queries use MST CRS TCH, so GRD to CRS and TCH, and CRS to TCH, are confirmed by examples. AHS, IDN, CSE, FOF and FAP chains come from the Attendance and Special Education articles.' },
   { rule: 'When a chain breaks (LIST STU MST SEC ...), Aeries does not show an error: the query runs and says "Your query does not return any data!" The lab does the same and adds a note naming the table that does not relate.', tag: 'Official', note: 'The Table Relations article shows a broken chain returning that message.' },
@@ -47,7 +55,8 @@ const SYNTAX: { rule: string; tag: SourceTag; note?: string }[] = [
   { rule: 'One row is one grade record (GRD), one attendance record (ATT) or one class (SEC). SEC links to MST by section (SE); MST links to CRS by course (CN) and to TCH by school and teacher number (SC and TN); GRD carries its own course and teacher numbers. The results window shows the record count, and the student count when it differs. TOTAL STU GRD IF ... with no fields counts matching records.', tag: 'Assumed' },
   { rule: 'Joined rows sort by student last name, then first name, then the first related table (GRD: period, course number, section; ATT: date, code; SEC: period, section). BY overrides this and ties keep that order.', tag: 'Assumed', note: 'Aeries does not document the default order for joined queries.' },
   { rule: 'Include Inactive Students applies to the STU side of a multi-table query.', tag: 'Assumed' },
-  { rule: 'KEEP STU IF condition and SKIP STU IF condition (practice mode, unlocked after exercises 1 to 9). Run previews the matching students: KEEP shows the students kept, SKIP the students excluded. Filters stack, and every later LIST or TOTAL, including two-table queries, applies them to the STU side.', tag: 'Official', note: 'KEEP and SKIP page and Intermediate Query. One Aeries page says KEEP, SKIP and CHANGE are not available to teachers, while the KEEP and SKIP page lists no prerequisites; your own account may differ. Related tables after STU are not simulated (documented simplification).' },
+  { rule: 'KEEP STU IF condition and SKIP STU IF condition (practice mode, unlocked after exercises 1 to 9). Run previews the matching students: KEEP shows the students kept, SKIP the students excluded. Filters stack, and every later LIST or TOTAL, including two-table queries, applies them to the STU side.', tag: 'Official', note: 'KEEP and SKIP page and Intermediate Query. Beginning Query says SKIP, KEEP and CHANGE are not available to teachers, and that CHANGE appears only with Mass Update permission to Query Change Command; the KEEP and SKIP page lists no prerequisites. Your own account may differ. Related tables after STU are not simulated (documented simplification).' },
+  { rule: 'Some Query buttons appear only with the matching security permission: Load (QRY Read), Save (QRY Update), Letters and Letter Editor (TXT), Change (Query Change Command) and Db Defs (Database Definitions). Show SQL is for admin user types only. As a teacher you may not see Save or Load; this lab shows them to everyone.', tag: 'Official', note: 'Beginning Query (modified 11/19/2026). Showing Save and Load to everyone is the lab\u2019s choice.' },
   { rule: 'A KEEP or SKIP that matches no student is not added. Undo Last KEEP/SKIP removes only the newest filter; Reset clears all; New clears the editor and leaves the filters. A banner stays visible while any filter is active. The history is not saved between reloads.', tag: 'Assumed', note: 'In Aeries, data on every screen stays limited until you reset.' },
   { rule: 'The Keep Students bar above the results of a LIST STU creates a KEEP filter from those results, labeled "Kept from results". Aeries documents this bar and then redirects to the Student Profile page; the lab has no such page, so it stays here.', tag: 'Assumed', note: 'Intermediate Query article.' },
   { rule: 'Capstone (exercise 11, a simulator exercise, not a paste-ready Aeries query): run a STU GRD query for F marks, then open the separate analysis panel. It counts distinct failing class records per student and shows days present, days enrolled, attendance percent and F count.', tag: 'Assumed', note: 'The panel is the simulator\u2019s own; Aeries has no such screen.' },
@@ -271,9 +280,17 @@ export function Reference() {
         </ul>
         <h3>Not simulated</h3>
         <p>
-          CHANGE and all record editing (typing CHANGE says \u201cNot simulated in this lab.\u201d); KEEP and SKIP with related tables; \ new line, BARCODE, a description lookup like CL?HL, and SQL functions inside math (CAST, LEFT); extended
-          fields; Excel, Report, Labels, Letters, Letter Editor, Envelope and Show SQL (Aeries shows Show SQL to admin user types only); Db Defs; tables
-          other than STU, GRD, ATT, SEC, MST, CRS, TCH, AHS, IDN, CSE, FOF and FAP (and any of them as a first table except STU, MST, CRS and TCH); DIS, ADS, DSP, FLG, the Gradebook tables and the other tables; period attendance; standalone ABS.
+          CHANGE and all record editing (typing CHANGE says &ldquo;Not simulated in this lab.&rdquo;); KEEP and SKIP with related tables; \ new line, BARCODE, a
+          description lookup like CL?HL, and SQL functions inside math (CAST, LEFT); extended fields; Excel (an .xlsx file), Excel (Old) (the CSV export),
+          Report, Labels, Letters, Letter Editor, Envelope and Show SQL (Aeries shows Show SQL to admin user types only); Db Defs; choosing a results page size.
+        </p>
+        <p>
+          Tables other than {SIMULATED_TABLES.join(', ')}. Only {BASES.slice(0, -1).join(', ')} and {BASES[BASES.length - 1]} can be the first table. Naming one
+          of these real tables says it is not simulated: {NOT_SIMULATED_TABLES.join(', ')}. DIS, ADS, DSP, the Gradebook tables and the other Aeries tables
+          are not simulated either. Period attendance is not simulated, and neither is ABS on its own.
+        </p>
+        <p>
+          Fields from the Beginning Query examples that the lab does not have (naming one says it is not simulated): {NOT_SIMULATED_FIELD_LIST}.
         </p>
       </section>
 

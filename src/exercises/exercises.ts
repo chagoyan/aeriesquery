@@ -151,7 +151,7 @@ export const EXERCISES: Exercise[] = [
   {
     id: 6,
     title: 'Counting with TOTAL',
-    intro: 'TOTAL counts records. Every field in a TOTAL query must also appear in the BY clause, in the same order.',
+    intro: 'TOTAL counts records. Every field in a TOTAL query must also appear after BY. Aeries examples always list them in the same order, and this lab requires that.',
     example: { query: 'TOTAL STU SX BY SX', note: 'One count per sex code. SX is in both the field list and BY.' },
     steps: [
       {

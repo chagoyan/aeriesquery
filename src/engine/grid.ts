@@ -1,6 +1,6 @@
 import type { ResultRow, ResultSet } from './types';
 
-/** Aeries shows at most 400 records per results page (Intermediate Query article). */
+/** Aeries shows 400 records per results page by default (Beginning Query; Aeries lets you change the page size, the lab does not). */
 export const PAGE_SIZE = 400;
 
 export type SortDir = 'asc' | 'desc';

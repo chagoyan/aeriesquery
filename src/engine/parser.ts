@@ -1,5 +1,5 @@
 import type { Cond, DateFn, Diagnostic, DiagKind, FieldDef, FieldRef, MathNode, Op, Operand, Query, SortKey, TableCode } from './types';
-import { BASES, dateFnField, FIELDS_BY_TABLE, lookupField, relatedAfter, SIMULATED_TABLES, TABLE_BY_CODE, usToIso } from './schema';
+import { BASES, dateFnField, FIELDS_BY_TABLE, lookupField, NOT_SIMULATED_FIELDS, relatedAfter, SIMULATED_TABLES, TABLE_BY_CODE, usToIso } from './schema';
 import { LAB_TODAY } from '../data/helpers';
 import { tokenize } from './tokenizer';
 import type { Token } from './tokenizer';
@@ -156,6 +156,16 @@ function resolveRef(tok: Token, idx: number, ctx: Ctx): FieldRef | Diagnostic {
     return { kind: 'field', field: f, label: `${label(f.code)}?`, describe: true };
   }
   if (f) return { kind: 'field', field: f, label: label(f.code) };
+  const known = NOT_SIMULATED_FIELDS[table]?.[rest];
+  if (known !== undefined) {
+    const name = label(rest);
+    return diag(
+      'unsupported',
+      `${name} is an Aeries field that this lab does not simulate`,
+      `${known ? `${name} (${known})` : name} appears in the Aeries Beginning Query examples. The Fields panel lists the ${table} fields this lab has.`,
+      idx,
+    );
+  }
   const sug = suggest(rest, table);
   return diag(
     'unknown-field',
@@ -639,6 +649,18 @@ export function parseQuery(text: string): ParseOutput {
     } else if (by.length === 0) {
       return fail(diag('syntax', 'TOTAL needs a BY that lists every field', `Try: TOTAL ${[base, ...tables].join(' ')} ${fieldCodes.join(' ')} BY ${fieldCodes.join(' ')}`));
     } else if (fieldCodes.join(' ') !== byCodes.join(' ')) {
+      // Aeries documents that every TOTAL field must be in BY. The same order is this lab's rule (Simulator-assumed):
+      // every Aeries example uses it, and no article states what another order does.
+      const sameFields = [...fieldCodes].sort().join(' ') === [...byCodes].sort().join(' ');
+      if (sameFields) {
+        return fail(
+          diag(
+            'syntax',
+            'BY lists the TOTAL fields in a different order',
+            `Fields: ${fieldCodes.join(' ')}. BY: ${byCodes.join(' ')}. This lab requires the same order, as in every Aeries example. Try: BY ${fieldCodes.join(' ')}`,
+          ),
+        );
+      }
       return fail(diag('syntax', 'BY must list the same fields, in the same order', `Fields: ${fieldCodes.join(' ')}. BY: ${byCodes.join(' ')}. Try: BY ${fieldCodes.join(' ')}`));
     }
   }

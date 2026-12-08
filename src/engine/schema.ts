@@ -229,6 +229,15 @@ export const TABLES: TableDef[] = [
   { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU' },
   { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU' },
   { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU. Whether a flag is the right health Y/N is a guess' },
+  // Real tables from the Beginning Query examples (LIST COL ..., LIST LOC ... and so on). They are listed so that naming
+  // one says "not simulated" instead of "Invalid table code". Their descriptions paraphrase those examples, not the
+  // Aeries Tables list, which the lab has not seen for them.
+  { code: 'COL', description: 'Colleges', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST COL ID NM AD CY ST ZC TL CD ZX AT' },
+  { code: 'LOC', description: 'District schools', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST LOC CD NM AD CY ST ZC AC TL LO HI' },
+  { code: 'LKR', description: 'Lockers', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST LKR LK CM SN C1 C2 C3 C4 C5 SE' },
+  { code: 'EMP', description: 'Employers for work permits', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST EMP CD NM AD CY ST ZC ZX TL' },
+  { code: 'REQ', description: 'Graduation requirements', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST REQ CD SA C1 C2 C3 C4 GRT' },
+  { code: 'CTL', description: 'Tests', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST CTL ID PT NM A1 GR BY ID PT' },
 ];
 
 /**
@@ -269,6 +278,17 @@ export function relatedAfter(path: TableCode[]): TableCode[] {
 }
 
 export const SIMULATED_TABLES = TABLES.filter((t) => t.simulated).map((t) => t.code);
+
+/**
+ * Real Aeries fields that the Beginning Query examples use but this lab does not have, with the name the article gives
+ * ('' when it gives none). Naming one says "not simulated" instead of "not a field code", so an Aeries example never
+ * looks like a typo.
+ */
+export const NOT_SIMULATED_FIELDS: Partial<Record<TableCode, Record<string, string>>> = {
+  STU: { RC1: 'Race1', ETH: 'EthCd', NS: 'next school', NG: 'next grade', NT: 'next teacher' },
+  TCH: { TT: '' },
+  CRS: { NA: '', S1: '', DE: '', LO: '', HI: '', E1: '' },
+};
 
 export const TABLE_BY_CODE: Record<string, TableDef> = Object.fromEntries(TABLES.map((t) => [t.code, t]));
 
