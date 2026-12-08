@@ -3,7 +3,7 @@
 Unofficial, browser-only practice simulator for Aeries Query. All data is fictional. Nothing connects to Aeries.
 
 ## Use it
-Open **https://aeriesquery.netlify.app/** in a browser. Type queries or build them with the clickable panels. Ctrl/Cmd+Enter runs.
+Open **https://aeriesquery.netlify.app/** in a browser. Type queries or build them with the clickable panels. Ctrl/Cmd+Enter runs. Pick an exercise from the list on the right (at the bottom on a phone); its steps appear in the card under the Query box.
 
 For offline use, run `npm run build` and open `dist/index.html`: one file with everything inlined.
 

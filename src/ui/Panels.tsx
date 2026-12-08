@@ -70,7 +70,8 @@ export function Panels({ hasTable, base, path, modeUnlocked, highlight, onInsert
   const used: string[] = full;
   const after = relatedAfter(full);
   const related = TABLES.filter((t) => after.includes(t.code as TableCode) && !used.includes(t.code));
-  const firstTables = TABLES.filter((t) => !t.simulated || BASES.includes(t.code as TableCode));
+  // Tables the lab simulates come first; real tables it does not simulate follow, faded.
+  const firstTables = [...TABLES.filter((t) => t.simulated && BASES.includes(t.code as TableCode)), ...TABLES.filter((t) => !t.simulated)];
   return (
     <div className="panels">
       <Box onTry={onTry} id="commands" title="Commands" highlight={highlight}>
@@ -109,10 +110,18 @@ export function Panels({ hasTable, base, path, modeUnlocked, highlight, onInsert
         </div>
       </Box>
 
-      <Box onTry={onTry} id="comparison" title="Comparison" highlight={highlight}>
+      <Box onTry={onTry} id="comparison" title="Comparison" highlight={highlight} className="span2">
         <div className="chips">
           {COMPARISONS.map((c) => (
             <Item key={c.token} code={c.token} label={c.description} onClick={() => onInsert('comparison', c.token)} />
+          ))}
+        </div>
+      </Box>
+
+      <Box onTry={onTry} id="math" title="Math" highlight={highlight}>
+        <div className="chips">
+          {MATH_ITEMS.map((m) => (
+            m.token === '(' ? null : <Item key={m.token} code={m.token} label={m.description} title={m.note} onClick={() => onInsert('math', m.token)} />
           ))}
         </div>
       </Box>
@@ -185,14 +194,6 @@ export function Panels({ hasTable, base, path, modeUnlocked, highlight, onInsert
               <Item key={s.token} code={s.token} label={s.description} off title="Not simulated" onClick={() => onNote(`${s.token}: ${s.note}`)} />
             );
           })}
-        </div>
-      </Box>
-
-      <Box onTry={onTry} id="math" title="Math" highlight={highlight}>
-        <div className="chips">
-          {MATH_ITEMS.map((m) => (
-            m.token === '(' ? null : <Item key={m.token} code={m.token} label={m.description} title={m.note} onClick={() => onInsert('math', m.token)} />
-          ))}
         </div>
       </Box>
     </div>

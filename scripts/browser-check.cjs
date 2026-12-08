@@ -25,6 +25,29 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok((await logo.getAttribute('alt')) === 'CHS Technology Pathway logo' && (await logo.evaluate((img) => img.complete && img.naturalWidth > 0)), 'header shows the logo');
   ok(require('fs').readdirSync(path.resolve(__dirname, '../dist')).join(',') === 'index.html', 'dist holds only index.html');
 
+  // Layout: the current exercise sits under the Query box, the sidebar holds only the list,
+  // the tiles pack several to a row, and the locked KEEP/SKIP card waits below the panels.
+  const rect = (sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left) }; });
+  ok((await page.getByText('New here?').count()) === 0, 'no "New here?" card');
+  const editorR = await rect('.editor'), cardR = await rect('#exercise-card'), panelsR = await rect('.panels');
+  ok(editorR.bottom < cardR.top && cardR.bottom < panelsR.top, 'exercise card sits between the Query box and the panels');
+  ok((await rect('#exercise-card .step.current')).bottom <= 900, 'the current exercise step is visible without scrolling at 1280x900');
+  ok((await page.locator('#exercises .ex-list .ex-btn').count()) === 16 && (await page.locator('#exercises .ex-detail').count()) === 0, 'sidebar holds the exercise list only');
+  ok(!(await page.locator('#exercise-card .narrow-only').isVisible()), '"All exercises" link is hidden on a wide screen');
+  ok((await rect('[data-testid="keep-skip-panel"]')).top > (await rect('[data-panel="special"]')).bottom, 'locked KEEP/SKIP card is below the panels');
+  ok((await rect('[data-panel="comparison"]')).top === (await rect('[data-panel="math"]')).top, 'Comparison and Math share a row');
+  const tableOrder = await page.locator('[data-panel="tables"] .list .row').evaluateAll((rows) => rows.map((r) => (r.classList.contains('off') ? 'off' : 'on')).join(','));
+  ok(/^(on,)+off(,off)*$/.test(tableOrder), 'simulated tables first, then the faded not-simulated ones');
+  await box.fill('LIST STU ');
+  const fieldList = page.locator('[data-panel="fields"] .list').first();
+  const tileTops = await fieldList.locator('.row').evaluateAll((rows) => rows.slice(0, 4).map((r) => Math.round(r.getBoundingClientRect().top)));
+  ok(new Set(tileTops).size === 1, 'Fields show four tiles to a row at 1280');
+  ok(await fieldList.evaluate((e) => e.scrollHeight <= e.clientHeight), 'Fields list needs no inner scrolling');
+  await box.fill('');
+  await page.locator('.ex-btn', { hasText: 'Pick columns' }).click();
+  ok(/^2\. Pick columns/.test(await page.locator('#exercise-card h2').innerText()), 'picking an exercise in the list shows it in the card');
+  await page.locator('.ex-btn', { hasText: 'Meet LIST STU' }).click();
+
   // typed
   await box.fill('LIST STU LN GR BY GR DESC IF GR >= 11');
   await run();
@@ -125,7 +148,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   let guard = 0;
   const seen = new Set();
   while (guard++ < 100) { // 16 exercises, 43 steps: about 58 rounds counting the Next clicks
-    const title = await page.locator('.ex-detail h3').innerText();
+    const title = await page.locator('.ex-detail h2').innerText();
     const solBtn = page.getByRole('button', { name: 'Show example solution' });
     if (!(await solBtn.count()) && (await page.locator('.question').count())) {
       // A question-only step. Exercise 11 step 2 needs the analysis panel opened first;
@@ -227,6 +250,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const rowsOf = async () => page.locator('.grid tbody tr').count();
   await page.getByRole('button', { name: 'New', exact: true }).click();
   ok(/Type\s+KEEP STU IF/.test((await page.getByTestId('keep-skip-panel').innerText()).replace(/\s+/g, ' ')), 'mode panel unlocked');
+  ok((await rect('[data-testid="keep-skip-panel"]')).bottom < (await rect('.panels')).top, 'unlocked KEEP/SKIP card moves above the panels');
   await page.locator('[data-panel="commands"] button:has(.chip-code:text-is("KEEP"))').first().click();
   ok((await box.inputValue()).startsWith('KEEP'), 'KEEP chip inserts the command');
   await box.fill('KEEP STU IF GR = 12');
@@ -343,6 +367,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await page.getByRole('button', { name: 'Practice', exact: true }).click();
   const sw = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(sw <= 376, `no horizontal page scroll at 375px (scrollWidth ${sw})`);
+  const allEx = page.locator('#exercise-card .narrow-only');
+  ok(await allEx.isVisible(), '"All exercises" link shows on a phone');
+  await allEx.click();
+  ok(await page.evaluate(() => document.activeElement?.id === 'exercises'), 'and it moves focus to the exercise list');
   await page.getByRole('button', { name: 'Reference', exact: true }).click();
   const sw2 = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(sw2 <= 376, `no horizontal page scroll on Reference at 375px (scrollWidth ${sw2})`);

@@ -17,7 +17,7 @@ import { HISTORY, HISTORY_WINDOW } from '../data/history';
 import { AnalysisDialog } from './AnalysisDialog';
 import { runKeepSkip } from '../engine/filters';
 import type { FilterEntry } from '../engine/filters';
-import { ExercisePanel } from './ExercisePanel';
+import { ExerciseCard, ExerciseList } from './ExercisePanel';
 import { describe, FilterModePanel } from './FilterMode';
 import { Panels } from './Panels';
 import { ResultDialog } from './ResultDialog';
@@ -247,31 +247,18 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
   const selectExercise = (id: number) => {
     setExId(id);
     setFeedback(null);
+    // The exercise shows in the card under the Query box. Bring it into view if it is off screen (always on a phone,
+    // where the list is at the bottom of the page).
+    requestAnimationFrame(() => document.getElementById('exercise-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   };
 
   return (
     <div className="lab">
       <main className="workspace" aria-label="Query workspace">
-        <section className="start card" aria-label="Start here">
-          <p>
-            <strong>New here?</strong> The step-by-step tutorial is the Exercises list. Click any <span className="help-btn static">?</span> for a short explanation with an example.
-          </p>
-          <button
-            type="button"
-            className="btn small-btn"
-            onClick={() => {
-              const el = document.getElementById('exercises');
-              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              el?.focus({ preventScroll: true });
-            }}
-          >
-            Go to the exercises
-          </button>
-        </section>
         <section className="editor card" aria-label="Query">
           <div className="editor-head">
             <h2>Query</h2>
-            <span className="fine">Type a query, or build it by clicking. Both run through the same engine.</span>
+            <span className="fine">Type a query, or build it by clicking. Click any ? for help with an example.</span>
           </div>
           <label htmlFor="query-box" className="sr-only">
             Query statement
@@ -357,22 +344,31 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
           </section>
         ) : null}
 
-        <FilterModePanel unlocked={unlocked} doneCount={doneCount} filters={filters} inView={inView} />
+        <ExerciseCard
+          exId={exId}
+          onSelect={selectExercise}
+          done={done}
+          queryPassed={queryPassed}
+          feedback={feedback}
+          onLoadText={loadText}
+          onAnswered={(key) => setDone((d) => ({ ...d, [key]: true }))}
+          analysisReady={lastGrd !== null}
+          onOpenAnalysis={() => setAnalysisOpen(true)}
+          modeUnlocked={unlocked}
+        />
+
+        {/* While KEEP and SKIP are locked, their card waits below the panels so it does not take a row near the top. */}
+        {unlocked ? <FilterModePanel unlocked={unlocked} doneCount={doneCount} filters={filters} inView={inView} /> : null}
 
         <Panels onTry={(t) => { loadText(t); setNote('Example loaded. Press Run to see it.'); }} hasTable={hasTable} base={base} path={path} modeUnlocked={unlocked} highlight={step.highlight} onInsert={onInsert} onNote={setNote} />
+
+        {unlocked ? null : <FilterModePanel unlocked={unlocked} doneCount={doneCount} filters={filters} inView={inView} />}
       </main>
 
-      <ExercisePanel
+      <ExerciseList
         exId={exId}
         onSelect={selectExercise}
         done={done}
-        queryPassed={queryPassed}
-        feedback={feedback}
-        onLoadText={loadText}
-        onAnswered={(key) => setDone((d) => ({ ...d, [key]: true }))}
-        analysisReady={lastGrd !== null}
-        onOpenAnalysis={() => setAnalysisOpen(true)}
-        modeUnlocked={unlocked}
         onResetProgress={() => {
           setDone({});
           setQueryPassed({});
