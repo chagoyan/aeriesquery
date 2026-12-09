@@ -26,8 +26,31 @@ describe('LIST STU basics', () => {
   it('shows every simulated STU field in order, active students only, last name then first name', () => {
     const out = run('LIST STU');
     expect(out.ok).toBe(true);
-    expect(codes(out)).toEqual(['SC', 'SN', 'LN', 'FN', 'MN', 'ID', 'SX', 'GN', 'GR', 'BD', 'PG', 'CU', 'TG']);
+    expect(codes(out)).toEqual(['SC', 'SN', 'LN', 'FN', 'MN', 'ID', 'SX', 'GN', 'GR', 'BD', 'PG', 'CU', 'TG', 'LF', 'SEM', 'CNS']);
     expect(col(out, 'ID')).toEqual(['10001', '10002', '20001', '10003', '10004', '10005', '10007', '10006', '10008', '10009', '10010', '10011', '10013']);
+  });
+
+  it('heads columns with the Aeries field descriptions and says that Aeries lists every STU field', () => {
+    const out = run('LIST STU');
+    expect(out.result!.columns.map((c) => c.heading)).toEqual([
+      'School', 'Student#', 'Last Name', 'First Name', 'Middle Name', 'Student ID', 'Sex', 'Gender', 'Grade', 'Birthdate',
+      'Parent/guardian', 'Tchr Num', 'Tag', 'LangFlu', 'StuEmail', 'Counselor',
+    ]);
+    expect(out.result!.note).toMatch(/every student field/);
+    expect(run('LIST STU LN').result!.note).toBeUndefined();
+    expect(run('LIST STU SEC').result!.note).toBeUndefined();
+  });
+
+  it('numbers a heading that repeats, as Aeries does (Extn, Extn1, Extn2)', () => {
+    const out = run('LIST STU SEC STU.SN SEC.SN STU.LN');
+    expect(out.ok).toBe(true);
+    expect(out.result!.columns.map((c) => c.heading)).toEqual(['Student#', 'Student#1', 'Last Name']);
+    expect(run('LIST STU LN LN LN').result!.columns.map((c) => c.heading)).toEqual(['Last Name', 'Last Name1', 'Last Name2']);
+  });
+
+  it('heads a TOTAL count column Count', () => {
+    expect(run('TOTAL STU GR BY GR').result!.columns.map((c) => c.heading)).toEqual(['Grade', 'Count']);
+    expect(run('TOTAL STU').result!.columns.map((c) => c.heading)).toEqual(['Count']);
   });
 
   it('includes inactive students (TG = I) when the checkbox is on', () => {

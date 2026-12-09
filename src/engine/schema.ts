@@ -23,34 +23,36 @@ export function usToIso(us: string): string | null {
   return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-// The 13 simulated STU fields. Codes and descriptions are copied exactly from the
-// field picker on the user's own Aeries screen (Official for code + description);
-// types and example values are Simulator-assumed.
+// The simulated STU fields. Codes and descriptions were first copied from the field picker on the user's own
+// Aeries screen and are confirmed, with their data types, by the user's Aeries Db Defs print for STU (12/08/2026).
+// Example values are invented.
 export const STU_FIELDS: FieldDef[] = [
-  { table: 'STU', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Text, fictional school code', get: (r: Row) => r.s.sc },
-  { table: 'STU', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number', get: (r: Row) => r.s.sn },
-  { table: 'STU', code: 'LN', description: 'Last Name', type: 'text', example: 'Abbott', source: 'Official', typeNote: 'Text', get: (r: Row) => r.s.ln },
-  { table: 'STU', code: 'FN', description: 'First Name', type: 'text', example: 'Allan', source: 'Official', typeNote: 'Text', get: (r: Row) => r.s.fn },
-  { table: 'STU', code: 'MN', description: 'Middle Name', type: 'text', example: 'James', source: 'Official', typeNote: 'Text', get: (r: Row) => r.s.mn },
-  { table: 'STU', code: 'ID', description: 'Student ID', type: 'number', example: '700001', source: 'Official', typeNote: 'Number, fictional', get: (r: Row) => r.s.id },
-  { table: 'STU', code: 'SX', description: 'Sex', type: 'text', example: 'M', source: 'Official', typeNote: 'Single letter', get: (r: Row) => r.s.sx },
-  { table: 'STU', code: 'GN', description: 'Gender', type: 'text', example: 'M', source: 'Official', typeNote: 'Single letter; equals SX for every fictional student (Simulator-assumed)', get: (r: Row) => r.s.gn },
-  { table: 'STU', code: 'GR', description: 'Grade', type: 'number', example: '12', source: 'Official', typeNote: 'Number, 9 to 12', get: (r: Row) => r.s.gr },
-  { table: 'STU', code: 'BD', description: 'Birthdate', type: 'date', example: '12/04/2008', source: 'Official', typeNote: 'Date, MM/DD/YYYY', get: (r: Row) => r.s.bd },
-  { table: 'STU', code: 'PG', description: 'Parent/guardian', type: 'text', example: 'Rita Abbott', source: 'Official', typeNote: 'Text', get: (r: Row) => r.s.pg },
-  { table: 'STU', code: 'CU', description: 'Tchr Num', type: 'number', example: '11', source: 'Official', typeNote: 'Number; 0 means none', get: (r: Row) => r.s.cu },
-  { table: 'STU', code: 'TG', description: 'Tag', type: 'text', example: '(blank)', source: 'Official', typeNote: 'Text; blank = active, I = inactive (Simulator-assumed code)', get: (r: Row) => r.s.tg },
+  { table: 'STU', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here', get: (r: Row) => r.s.sc },
+  { table: 'STU', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int)', get: (r: Row) => r.s.sn },
+  { table: 'STU', code: 'LN', description: 'Last Name', type: 'text', example: 'Abbott', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.ln },
+  { table: 'STU', code: 'FN', description: 'First Name', type: 'text', example: 'Allan', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.fn },
+  { table: 'STU', code: 'MN', description: 'Middle Name', type: 'text', example: 'James', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.mn },
+  { table: 'STU', code: 'ID', description: 'Student ID', type: 'number', example: '700001', source: 'Official', typeNote: 'Number (int), fictional', get: (r: Row) => r.s.id },
+  { table: 'STU', code: 'SX', description: 'Sex', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, 1 character', get: (r: Row) => r.s.sx },
+  { table: 'STU', code: 'GN', description: 'Gender', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, 1 character; equals SX for every fictional student (Simulator-assumed)', get: (r: Row) => r.s.gn },
+  { table: 'STU', code: 'GR', description: 'Grade', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint), 9 to 12 here', get: (r: Row) => r.s.gr },
+  { table: 'STU', code: 'BD', description: 'Birthdate', type: 'date', example: '12/04/2008', source: 'Official', typeNote: 'Date (datetime), written MM/DD/YYYY', get: (r: Row) => r.s.bd },
+  { table: 'STU', code: 'PG', description: 'Parent/guardian', type: 'text', example: 'Rita Abbott', source: 'Official', typeNote: 'Text, up to 50 characters', get: (r: Row) => r.s.pg },
+  { table: 'STU', code: 'CU', description: 'Tchr Num', type: 'number', example: '11', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the student\'s school. 0 means none', get: (r: Row) => r.s.cu },
+  { table: 'STU', code: 'TG', description: 'Tag', type: 'text', example: '(blank)', source: 'Official', typeNote: 'Text, 1 character; blank = active, I = inactive (Simulator-assumed code)', get: (r: Row) => r.s.tg },
 ];
 
-// Extra STU fields for Tier II queries. Codes come from the Aeries field lists and example queries (STU.SEM email,
-// STU.CNS counselor Staff ID, STU.LF language fluency). They are left out of the default LIST STU columns so the
-// 13 official columns stay as they are. Values are invented.
+// Extra STU fields for Tier II queries. Codes, descriptions and types are from the user's Aeries Db Defs print for
+// STU (12/08/2026). Values are invented.
 export const LF_CODES: Record<string, string> = { E: 'English only', I: 'Initial fluent English proficient', R: 'Reclassified fluent English proficient', L: 'English learner' };
 export const STU_EXTRA_FIELDS: FieldDef[] = [
-  { table: 'STU', code: 'SEM', description: 'School email', type: 'text', example: 'brandon.carson@practice.invalid', source: 'Aeries-hosted', typeNote: 'Text; every address is invented and uses the .invalid domain', get: (r: Row) => r.s.sem },
-  { table: 'STU', code: 'CNS', description: 'Counselor (Staff ID)', type: 'number', example: '9101', source: 'Aeries-hosted', typeNote: 'Number; the counselor Staff ID (TCH.ID style). Invented: 9101 for grades 9 and 10, 9102 for 11 and 12', get: (r: Row) => r.s.cns },
-  { table: 'STU', code: 'LF', description: 'Language fluency', type: 'text', example: 'E', source: 'Aeries-hosted', typeNote: 'Text: E, I, R or L (Simulator-assumed values). Use LF? for the description', get: (r: Row) => r.s.lf, describe: (v) => LF_CODES[String(v)] ?? '' },
+  { table: 'STU', code: 'LF', description: 'LangFlu', type: 'text', example: 'E', source: 'Official', typeNote: 'Text, 1 character: E, I, R or L (the values are Simulator-assumed). Use LF? for the description', get: (r: Row) => r.s.lf, describe: (v) => LF_CODES[String(v)] ?? '' },
+  { table: 'STU', code: 'SEM', description: 'StuEmail', type: 'text', example: 'brandon.carson@practice.invalid', source: 'Official', typeNote: 'Text, up to 255 characters; every address is invented and uses the .invalid domain', get: (r: Row) => r.s.sem },
+  { table: 'STU', code: 'CNS', description: 'Counselor', type: 'number', example: '9101', source: 'Official', typeNote: 'Number (int): a staff number, not a name. Invented: 9101 for grades 9 and 10, 9102 for 11 and 12', get: (r: Row) => r.s.cns },
 ];
+
+/** LIST STU with no fields: every simulated STU field, in the order Aeries lists them (Tchr Num, Tag, LangFlu, StuEmail, Counselor). */
+export const LIST_STU_FIELDS: FieldDef[] = [...STU_FIELDS, ...STU_EXTRA_FIELDS];
 
 export const FIELD_BY_CODE: Record<string, FieldDef> = Object.fromEntries(STU_FIELDS.map((f) => [f.code, f]));
 
@@ -220,9 +222,9 @@ export const TABLES: TableDef[] = [
   { code: 'SEC', description: 'Student Classes', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Student schedule: links a student to a master schedule section' },
   { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Sections: period, course, teacher, term. Reached through SEC' },
   { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Course titles. Follows MST or GRD' },
-  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number (Simulator-assumed key). Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
+  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
   { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH' },
-  { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'A link table with no fields of its own. Aeries example queries put it before CSE (STU IDN CSE). What it really is was not documented' },
+  { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
   { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records. Follows IDN' },
   { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU' },
   { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan (linked by a plan number internal to this lab, Simulator-assumed)' },
@@ -342,7 +344,7 @@ export const COMPARISONS: { token: string; description: string }[] = [
   { token: ';', description: 'Not Contains' },
 ];
 
-export const DEFAULT_LIST_FIELDS: string[] = STU_FIELDS.map((f) => f.code);
+export const DEFAULT_LIST_FIELDS: string[] = LIST_STU_FIELDS.map((f) => f.code);
 
 export function sourceLabel(tag: SourceTag): string {
   switch (tag) {

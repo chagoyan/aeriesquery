@@ -153,7 +153,7 @@ describe('math in the field list', () => {
   });
   it('the column label is the expression and the column is numeric', () => {
     const o = run('LIST STU (( GR + 1 )) IF GR = 9');
-    expect(o.result!.columns[0]).toEqual({ code: '(( GR + 1 ))', description: 'Calculated', type: 'number' });
+    expect(o.result!.columns[0]).toEqual({ code: '(( GR + 1 ))', description: 'Calculated', heading: '(( GR + 1 ))', type: 'number' });
     expect(rows(o)[0][0]).toBe('10');
   });
   it('some practice students have 0 days enrolled, so an unguarded percent fails', () => {
@@ -208,7 +208,8 @@ describe('AHS, CSE, FOF, FAP data', () => {
     expect(PRACTICE.students.every((s) => s.sem.endsWith('@practice.invalid'))).toBe(true);
     const o = run('LIST STU SEM CNS LF IF GR = 12');
     expect(o.result!.columns.map((c) => c.code)).toEqual(['SEM', 'CNS', 'LF']);
-    expect(run('LIST STU').result!.columns.length).toBe(13);
+    expect(o.result!.columns.map((c) => c.heading)).toEqual(['StuEmail', 'Counselor', 'LangFlu']);
+    expect(run('LIST STU').result!.columns.length).toBe(16);
   });
   it('STU TCH AHS and STU TCH IDN CSE chains run', () => {
     expect(run('LIST STU TCH AHS STU.NM TCH.TE AHS.AB').result!.rows.length).toBe(run('LIST STU TCH STU.NM').result!.rows.length);

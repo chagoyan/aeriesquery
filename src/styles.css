@@ -181,6 +181,9 @@ a { color: var(--accent-ink); }
 .grid thead th { position: sticky; top: 0; background: var(--surface-2); z-index: 1; }
 .th-inner { display: flex; align-items: center; gap: .25rem; }
 .th-sort { background: none; border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; padding: .1rem .2rem; }
+/* Aeries heads columns with the field description; the lab adds the code underneath so it can be matched to the query. */
+.th-sort { display: inline-flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.th-code { font-family: var(--mono, ui-monospace, monospace); font-size: .72rem; font-weight: 400; color: var(--muted); }
 .th-filter { background: none; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); cursor: pointer; font-size: .75rem; padding: .05rem .35rem; }
 .th-filter.on { background: var(--hl); color: var(--text); border-color: var(--hl-border); }
 .filter-pop { position: absolute; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: .5rem; display: grid; gap: .35rem; z-index: 5; }

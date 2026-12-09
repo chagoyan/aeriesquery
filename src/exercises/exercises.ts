@@ -38,7 +38,7 @@ export interface Exercise {
   later?: { phase: number; note: string };
 }
 
-const ALL_STU = ['SC', 'SN', 'LN', 'FN', 'MN', 'ID', 'SX', 'GN', 'GR', 'BD', 'PG', 'CU', 'TG'];
+const ALL_STU = ['SC', 'SN', 'LN', 'FN', 'MN', 'ID', 'SX', 'GN', 'GR', 'BD', 'PG', 'CU', 'TG', 'LF', 'SEM', 'CNS'];
 
 export const EXERCISES: Exercise[] = [
   {
@@ -57,7 +57,7 @@ export const EXERCISES: Exercise[] = [
           text: 'When you do not add BY, how does Aeries sort a student list?',
           options: ['By student number', 'By last name, then first name', 'By grade, then last name', 'By birthdate'],
           answer: 1,
-          explain: 'Without BY, Aeries sorts by last name, then first name. You can see it in the LN and FN columns.',
+          explain: 'Without BY, Aeries sorts by last name, then first name. You can see it in the Last Name and First Name columns.',
         },
       },
     ],

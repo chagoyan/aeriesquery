@@ -98,6 +98,11 @@ export function ResultDialog({ result, queryText, onClose, exerciseNote, preview
             {result.command === 'LIST' ? `Each row is ${result.join.grain.replace(/^one row per /, 'one ')}.` : (result.join.students > 0 && result.join.noun !== 'student' ? `Counts are of ${result.join.noun} records, not students.` : `Counts are of ${result.join.noun} records.`)}
           </p>
         ) : null}
+        {result.note ? (
+          <p className="fine" data-testid="result-note">
+            {result.note}
+          </p>
+        ) : null}
 
         <div className="grid-wrap" tabIndex={0} aria-label="Results table, scrolls sideways on small screens">
           <table className="grid">
@@ -112,21 +117,24 @@ export function ResultDialog({ result, queryText, onClose, exerciseNote, preview
                         <button
                           type="button"
                           className="th-sort"
-                          title={`${c.description}. Click to sort ascending, again for descending, again to clear.`}
+                          title={`${c.code}: ${c.description}. Click to sort ascending, again for descending, again to clear.`}
                           onClick={() => {
                             setSort((s) => nextSortState(s, i));
                             setPage(1);
                           }}
                         >
-                          {c.code}
-                          <span aria-hidden="true" className="arrow">
-                            {dir === 'asc' ? ' ▲' : dir === 'desc' ? ' ▼' : ''}
+                          <span className="th-name">
+                            {c.heading}
+                            <span aria-hidden="true" className="arrow">
+                              {dir === 'asc' ? ' ▲' : dir === 'desc' ? ' ▼' : ''}
+                            </span>
                           </span>
+                          {c.heading !== c.code ? <span className="th-code">{c.code}</span> : null}
                         </button>
                         <button
                           type="button"
                           className={`th-filter ${filters[i]?.trim() ? 'on' : ''}`}
-                          aria-label={`Filter ${c.code}`}
+                          aria-label={`Filter ${c.heading}`}
                           aria-expanded={openFilter === i}
                           onClick={() => setOpenFilter(openFilter === i ? null : i)}
                         >
@@ -142,7 +150,7 @@ export function ResultDialog({ result, queryText, onClose, exerciseNote, preview
                           }}
                         >
                           <label className="sr-only" htmlFor={`f-${i}`}>
-                            Show rows where {c.code} contains
+                            Show rows where {c.heading} contains
                           </label>
                           <input
                             id={`f-${i}`}

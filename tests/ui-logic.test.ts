@@ -137,8 +137,8 @@ function fakeResult(n: number): ResultSet {
     command: 'LIST',
     includeInactive: false,
     columns: [
-      { code: 'N', description: 'n', type: 'number' },
-      { code: 'P', description: 'p', type: 'text' },
+      { code: 'N', description: 'n', heading: 'n', type: 'number' },
+      { code: 'P', description: 'p', heading: 'p', type: 'text' },
     ],
     rows,
   };

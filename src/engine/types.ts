@@ -19,9 +19,9 @@ export interface Student {
   bd: string; // Birthdate, ISO YYYY-MM-DD internally
   pg: string; // Parent/guardian
   cu: number; // Tchr Num (0 = none)
-  sem: string; // School email (invented)
-  cns: number; // Counselor Staff ID (invented)
-  lf: string; // Language fluency code (invented)
+  sem: string; // StuEmail (invented)
+  cns: number; // Counselor, a staff number (invented)
+  lf: string; // LangFlu code (invented)
   tg: string; // Tag / Status ('' = active, 'I' = inactive in this lab)
 }
 
@@ -297,6 +297,8 @@ export interface Query {
 export interface ResultColumn {
   code: string;
   description: string;
+  /** The column heading Aeries shows: the field description, numbered when it repeats (Extn, Extn1, Extn2). */
+  heading: string;
   type: FieldType;
 }
 
@@ -328,6 +330,8 @@ export interface ResultSet {
   join?: JoinInfo;
   /** Code descriptions for codes that appear in the result (ATT.AL). */
   legend?: string[];
+  /** A note on how Aeries would show this result differently. */
+  note?: string;
   columns: ResultColumn[];
   rows: ResultRow[];
   includeInactive: boolean;

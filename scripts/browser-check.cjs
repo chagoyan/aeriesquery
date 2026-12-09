@@ -112,6 +112,22 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await run();
   ok(/space/i.test(await page.locator('.diags').innerText()), 'glued token diagnostic');
 
+  // Aeries-style headings: field description, code underneath, numbered repeats; LIST STU note
+  await box.fill('LIST STU');
+  await run();
+  await page.waitForSelector('.grid');
+  const heads = await page.locator('.grid thead .th-name').allInnerTexts();
+  ok(heads.length === 16 && heads[0].trim() === 'School' && heads.slice(-3).map((h) => h.trim()).join(',') === 'LangFlu,StuEmail,Counselor', 'LIST STU heads 16 columns with the Aeries field names, School to Counselor');
+  ok((await page.locator('.grid thead .th-code').first().innerText()).trim() === 'SC', 'the field code shows under the heading');
+  ok(/every student field/.test(await page.getByTestId('result-note').innerText()), 'LIST STU says Aeries lists every student field');
+  await closeDlg();
+  await box.fill('LIST STU SEC STU.SN SEC.SN');
+  await run();
+  await page.waitForSelector('.grid');
+  ok((await page.locator('.grid thead .th-name').allInnerTexts()).map((h) => h.trim()).join(',') === 'Student#,Student#1', 'a repeated heading is numbered');
+  ok((await page.getByTestId('result-note').count()) === 0, 'no LIST STU note when fields are chosen');
+  await closeDlg();
+
   // header sort / filter
   await box.fill('LIST STU LN GR');
   await run();
@@ -121,7 +137,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await page.locator('.th-sort').first().click();
   const firstDesc = await page.locator('.grid tbody tr').first().innerText();
   ok(firstBefore !== firstDesc, 'header sort changes displayed order');
-  await page.locator('[aria-label="Filter GR"]').click();
+  await page.locator('[aria-label="Filter Grade"]').click();
   await page.locator('.filter-pop input').fill('12');
   await page.locator('.filter-pop button[type="submit"]').click();
   const cells = await page.locator('.grid tbody tr td:nth-child(2)').allInnerTexts();

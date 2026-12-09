@@ -20,7 +20,7 @@ import type {
   Row,
   Student,
 } from './types';
-import { ABS_CODES, FIELDS_BY_TABLE, isoToUs, STU_FIELDS, usToIso } from './schema';
+import { ABS_CODES, FIELDS_BY_TABLE, isoToUs, LIST_STU_FIELDS, usToIso } from './schema';
 
 /** A runtime error in a query, shown like an Aeries/SQL error (for example divide by zero). */
 export class QueryError extends Error {}
@@ -201,7 +201,9 @@ function cellFor(ref: FieldRef, s: Row, today: string): { text: string; key: str
   return { text: String(n), key: n };
 }
 
-function columnFor(ref: FieldRef): ResultColumn {
+type Column = Omit<ResultColumn, 'heading'>;
+
+function columnFor(ref: FieldRef): Column {
   if (ref.kind === 'math') return { code: ref.label, description: 'Calculated', type: 'number' };
   if (ref.kind === 'field' && ref.describe) return { code: ref.label, description: `${ref.field.description} (description)`, type: 'text' };
   if (ref.kind === 'field') return { code: ref.label, description: ref.field.description, type: ref.field.type };
@@ -211,7 +213,27 @@ function columnFor(ref: FieldRef): ResultColumn {
   return { code: ref.label, description: `${ref.field.description} (${ref.fn.toLowerCase()})`, type: 'number' };
 }
 
-const DEFAULT_REFS: FieldRef[] = STU_FIELDS.map((f) => ({ kind: 'field', field: f, label: f.code }));
+const COUNT_COLUMN: Column = { code: 'Count', description: 'Number of records', type: 'number' };
+
+/** Shown with LIST STU and no fields (Official: the user's LIST STU headings, 225 columns, 12/08/2026). */
+const ALL_STU_NOTE = `In Aeries, LIST STU with no fields lists every student field, more than 200 columns from School to Date Timestamp. The lab lists the ${LIST_STU_FIELDS.length} it simulates, in the same order.`;
+
+/**
+ * Aeries heads each column with the field description, and numbers a description that repeats: STU has three
+ * fields described Extn, headed Extn, Extn1 and Extn2 (Official: the user's LIST STU headings and Db Defs). A math
+ * column keeps the expression and the TOTAL count column is Count (Simulator-assumed).
+ */
+export function withHeadings(columns: Column[]): ResultColumn[] {
+  const seen = new Map<string, number>();
+  return columns.map((c) => {
+    const base = c.description === 'Calculated' || c === COUNT_COLUMN ? c.code : c.description;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return { ...c, heading: n === 0 ? base : `${base}${n}` };
+  });
+}
+
+const DEFAULT_REFS: FieldRef[] = LIST_STU_FIELDS.map((f) => ({ kind: 'field', field: f, label: f.code }));
 
 function sortKeyOf(k: SortKey, s: Row): string | number {
   const f = (k.ref as { field: FieldDef }).field;
@@ -223,7 +245,7 @@ function defaultRefs(q: Query): FieldRef[] {
   if (q.table === 'STU' && q.tables.length === 0) return DEFAULT_REFS;
   // A single table other than STU shows all its fields. A multi-table query shows every field of every table in the path, qualified.
   if (q.tables.length === 0) return STU_FIELDS_OF(q.table).map((f) => ({ kind: 'field', field: f, label: f.code }));
-  const all = [q.table, ...q.tables].flatMap((t) => (t === 'STU' ? STU_FIELDS : FIELDS_BY_TABLE[t]));
+  const all = [q.table, ...q.tables].flatMap((t) => (t === 'STU' ? LIST_STU_FIELDS : FIELDS_BY_TABLE[t]));
   return all.map((f) => ({ kind: 'field', field: f, label: `${f.table}.${f.code}` }));
 }
 
@@ -421,7 +443,7 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
       const rec = s.g ? gradeRecKey(s.g) : undefined;
       return { key: q.table === 'STU' ? studentKey(s.s) : undefined, rec, cells: cells.map((c) => c.text), sortKeys: cells.map((c) => c.key) };
     });
-    return finish({ command: 'LIST', columns: refs.map(columnFor), rows: out, includeInactive: opts.includeInactive });
+    return finish({ command: 'LIST', columns: withHeadings(refs.map(columnFor)), rows: out, includeInactive: opts.includeInactive, note: q.fields.length === 0 && q.table === 'STU' && q.tables.length === 0 ? ALL_STU_NOTE : undefined });
   }
 
   // TOTAL
@@ -429,7 +451,7 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
     const rows: ResultRow[] = base.length > 0 ? [{ cells: [String(base.length)], sortKeys: [base.length] }] : [];
     return finish({
       command: 'TOTAL',
-      columns: [{ code: 'Count', description: 'Number of records', type: 'number' }],
+      columns: withHeadings([COUNT_COLUMN]),
       rows,
       includeInactive: opts.includeInactive,
     });
@@ -451,7 +473,7 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
   });
   return finish({
     command: 'TOTAL',
-    columns: [...q.fields.map(columnFor), { code: 'Count', description: 'Number of records', type: 'number' }],
+    columns: withHeadings([...q.fields.map(columnFor), COUNT_COLUMN]),
     rows: grouped.map((g) => ({ cells: [...g.cells, String(g.n)], sortKeys: [...g.keys, g.n] })),
     includeInactive: opts.includeInactive,
   });
