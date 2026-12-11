@@ -1,4 +1,4 @@
-// Author-time generator for src/data/students.ts.
+// Author-time generator for src/data/students.ts, grades.ts, attendance.ts, history.ts and courses.ts.
 // Run once with `node scripts/gen-data.mjs`. The output is committed as static data,
 // so the app never generates anything at load time and every reload is identical.
 // All names, IDs and birthdates are fictional.
@@ -100,7 +100,7 @@ for (const g of [9, 10, 11, 12]) {
   }
 }
 
-// Inactive records: 8 of 80, spread across grades.
+// Inactive records: up to 8 of 80 (7 in the committed data: an edge-birthday pick stays active), spread across grades.
 const inactiveIdx = new Set();
 while (inactiveIdx.size < 8) inactiveIdx.add(Math.floor(rnd() * out.length));
 for (const i of inactiveIdx) {

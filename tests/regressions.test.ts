@@ -527,3 +527,12 @@ describe('audit: blank dates, labels, nesting and number values', () => {
     expect(insertToken('LIST STU (( GR ))', 17, 'datefn', '?').hint).toBeDefined();
   });
 });
+
+describe('audit: suggested paths are valid', () => {
+  it('a table that cannot start a path, or STU later in the path, suggests a path that works', () => {
+    const detail = (q: string) => run(q, PRACTICE).diagnostics.find((d) => d.severity === 'error')!.detail!;
+    expect(detail('LIST FAP')).toMatch(/Try: LIST STU FOF FAP \.\.\./);
+    expect(detail('LIST GRD')).toMatch(/Try: LIST STU GRD \.\.\./);
+    expect(detail("LIST MST STU")).toMatch(/Try: LIST STU (SEC|GRD) MST \.\.\./);
+  });
+});

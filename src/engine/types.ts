@@ -3,7 +3,7 @@
 
 export type FieldType = 'text' | 'number' | 'date';
 
-/** Where a documented behavior comes from (see the Source policy in the build prompt). */
+/** Where a documented behavior comes from: an Aeries source, a secondary source, or the simulator's own choice. */
 export type SourceTag = 'Official' | 'Aeries-hosted' | 'Secondary' | 'Assumed';
 
 export interface Student {
@@ -128,7 +128,7 @@ export interface TstRec {
 export interface FlgRec {
   sc: string;
   sn: number;
-  tc: string; // Tbl (FLG.TC): the flagged table, MED (medical) in the practice data
+  tc: string; // Tbl (FLG.TC): the flagged table; MED, ATT or FEE in the practice data
   co: string; // Comment
 }
 
@@ -220,7 +220,7 @@ export interface Row {
 export interface FieldDef {
   table: TableCode;
   code: string;
-  description: string; // exactly as shown on the user's Aeries field picker
+  description: string; // as in the user's Aeries Db Defs prints
   type: FieldType;
   example: string;
   source: SourceTag; // source of the code + description

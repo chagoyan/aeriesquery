@@ -66,7 +66,6 @@ function Item({ code, label, onClick, off, title }: { code: string; label?: stri
 export function Panels({ hasTable, base, path, modeUnlocked, highlight, onInsert, onNote, onTry }: Props) {
   const join = path.length > 0;
   const full = [base, ...path] as TableCode[];
-  const last = full[full.length - 1];
   const used: string[] = full;
   const after = relatedAfter(full);
   const related = TABLES.filter((t) => after.includes(t.code as TableCode) && !used.includes(t.code));
@@ -127,7 +126,7 @@ export function Panels({ hasTable, base, path, modeUnlocked, highlight, onInsert
       </Box>
 
       <Box onTry={onTry} id="tables" title="Tables" highlight={highlight} className="wide">
-        {hasTable ? <p className="panel-note">{related.length > 0 ? `Only tables related to ${last} are listed.` : `Nothing more follows ${last}. Pick fields next.`}</p> : null}
+        {hasTable ? <p className="panel-note">{related.length > 0 ? 'Tables that relate to a table in your path are listed.' : 'No more tables can be added. Pick fields next.'}</p> : null}
         <div className="list" role="list">
           {(hasTable ? related : firstTables).map((t) =>
             t.simulated ? (

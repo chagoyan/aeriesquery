@@ -55,8 +55,8 @@ export const PANEL_TIPS: Record<string, Tip> = {
 export const CHIP_TIPS: Record<string, string> = {
   LIST: 'Show records as rows. Example: LIST STU LN FN',
   TOTAL: 'Count records instead of listing them. Example: TOTAL STU IF GR = 9',
-  KEEP: 'Keep only the students that match. Unlocks after exercise 9.',
-  SKIP: 'Remove the students that match. Unlocks after exercise 9.',
+  KEEP: 'Keep only the students that match. Unlocks after exercises 1 to 9.',
+  SKIP: 'Remove the students that match. Unlocks after exercises 1 to 9.',
   CHANGE: 'Changes data in real Aeries. Not simulated here.',
   BY: 'Sort by the field that follows. Example: BY LN',
   '^': 'Reverse the sort order. Example: BY LN ^',

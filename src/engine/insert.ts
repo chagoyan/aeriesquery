@@ -23,7 +23,7 @@ export function insertToken(text: string, caret: number, kind: InsertKind, token
   const ifIdx = up.indexOf('IF');
   const hasTable = toks.length >= 2;
 
-  // Related tables directly after STU move the start of the field list by one token each.
+  // Related tables after the first table move the start of the field list by one token each.
   let fieldsStart = 2;
   while (fieldsStart < toks.length && up[fieldsStart] !== up[1] && SIMULATED_TABLES.includes(up[fieldsStart] as never)) fieldsStart++;
   let fieldsEnd = toks.length;

@@ -29,16 +29,16 @@ export function usToIso(us: string): string | null {
 export const STU_FIELDS: FieldDef[] = [
   { table: 'STU', code: 'SC', description: 'School', type: 'number', example: '80', source: 'Official', typeNote: 'Number (smallint): 80 (Coalinga High School), the lab\'s one school', get: (r: Row) => r.s.sc },
   { table: 'STU', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int)', get: (r: Row) => r.s.sn },
-  { table: 'STU', code: 'LN', description: 'Last Name', type: 'text', example: 'Abbott', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.ln },
-  { table: 'STU', code: 'FN', description: 'First Name', type: 'text', example: 'Allan', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.fn },
-  { table: 'STU', code: 'MN', description: 'Middle Name', type: 'text', example: 'James', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.mn },
-  { table: 'STU', code: 'ID', description: 'Student ID', type: 'number', example: '700001', source: 'Official', typeNote: 'Number (int), fictional', get: (r: Row) => r.s.id },
+  { table: 'STU', code: 'LN', description: 'Last Name', type: 'text', example: 'Carson', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.ln },
+  { table: 'STU', code: 'FN', description: 'First Name', type: 'text', example: 'Brandon', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.fn },
+  { table: 'STU', code: 'MN', description: 'Middle Name', type: 'text', example: 'Jo', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.mn },
+  { table: 'STU', code: 'ID', description: 'Student ID', type: 'number', example: '701001', source: 'Official', typeNote: 'Number (int), fictional', get: (r: Row) => r.s.id },
   { table: 'STU', code: 'SX', description: 'Sex', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, 1 character', get: (r: Row) => r.s.sx },
   { table: 'STU', code: 'GN', description: 'Gender', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, 1 character; equals SX for every fictional student (Simulator-assumed)', get: (r: Row) => r.s.gn },
-  { table: 'STU', code: 'GR', description: 'Grade', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint), 9 to 12 here', get: (r: Row) => r.s.gr },
-  { table: 'STU', code: 'BD', description: 'Birthdate', type: 'date', example: '12/04/2008', source: 'Official', typeNote: 'Date (datetime), written MM/DD/YYYY', get: (r: Row) => r.s.bd },
-  { table: 'STU', code: 'PG', description: 'Parent/guardian', type: 'text', example: 'Rita Abbott', source: 'Official', typeNote: 'Text, up to 50 characters', get: (r: Row) => r.s.pg },
-  { table: 'STU', code: 'CU', description: 'Tchr Num', type: 'number', example: '11', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the student\'s school. 0 means none', get: (r: Row) => r.s.cu },
+  { table: 'STU', code: 'GR', description: 'Grade', type: 'number', example: '9', source: 'Official', typeNote: 'Number (smallint), 9 to 12 here', get: (r: Row) => r.s.gr },
+  { table: 'STU', code: 'BD', description: 'Birthdate', type: 'date', example: '12/04/2011', source: 'Official', typeNote: 'Date (datetime), written MM/DD/YYYY', get: (r: Row) => r.s.bd },
+  { table: 'STU', code: 'PG', description: 'Parent/guardian', type: 'text', example: 'Sam Carson', source: 'Official', typeNote: 'Text, up to 50 characters', get: (r: Row) => r.s.pg },
+  { table: 'STU', code: 'CU', description: 'Tchr Num', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the student\'s school. 0 means none', get: (r: Row) => r.s.cu },
   { table: 'STU', code: 'TG', description: 'Tag', type: 'text', example: '(blank)', source: 'Official', typeNote: 'Text, 1 character; blank = active, I = inactive (Simulator-assumed code)', get: (r: Row) => r.s.tg },
 ];
 
@@ -60,11 +60,11 @@ export const FIELD_BY_CODE: Record<string, FieldDef> = Object.fromEntries(STU_FI
 // 12/11/2026). The mark list and every value are invented. ATT codes, descriptions and types are from the user's Db Defs
 // print for ATT (12/11/2026); the dates and codes in the practice data are invented.
 export const GRD_FIELDS: FieldDef[] = [
-  { table: 'GRD', code: 'PD', description: 'Period', type: 'number', example: '3', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here (8 = after-school athletics only)', get: (r: Row) => r.g!.pd },
-  { table: 'GRD', code: 'CN', description: 'Course#', type: 'text', example: '2410', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN. Invented course numbers', get: (r: Row) => r.g!.cn },
-  { table: 'GRD', code: 'TN', description: 'Teacher#', type: 'number', example: '14', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the class\'s school. 0 is a placeholder teacher', get: (r: Row) => r.g!.tn },
-  { table: 'GRD', code: 'SE', description: 'Section#', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.g!.se },
-  { table: 'GRD', code: 'M1', description: 'Mark1', type: 'text', example: 'B+', source: 'Official', typeNote: 'Text, up to 3 characters (nvarchar). Mark for marking period 1 (A, A-, B+, ... D, F, I; the list is invented)', get: (r: Row) => r.g!.m1 },
+  { table: 'GRD', code: 'PD', description: 'Period', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here (8 = after-school athletics only)', get: (r: Row) => r.g!.pd },
+  { table: 'GRD', code: 'CN', description: 'Course#', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN. Invented course numbers', get: (r: Row) => r.g!.cn },
+  { table: 'GRD', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the class\'s school. 0 is a placeholder teacher', get: (r: Row) => r.g!.tn },
+  { table: 'GRD', code: 'SE', description: 'Section#', type: 'number', example: '15', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.g!.se },
+  { table: 'GRD', code: 'M1', description: 'Mark1', type: 'text', example: 'C+', source: 'Official', typeNote: 'Text, up to 3 characters (nvarchar). Mark for marking period 1 (A, A-, B+, ... D, F, I; the list is invented)', get: (r: Row) => r.g!.m1 },
   { table: 'GRD', code: 'M2', description: 'Mark2', type: 'text', example: 'A-', source: 'Official', typeNote: 'Text, up to 3 characters (nvarchar). Mark for marking period 2', get: (r: Row) => r.g!.m2 },
 ];
 
@@ -79,18 +79,18 @@ export const ATT_FIELDS: FieldDef[] = [
 export const SEC_FIELDS: FieldDef[] = [
   { table: 'SEC', code: 'SC', description: 'School', type: 'number', example: '80', source: 'Official', typeNote: 'Number (smallint): 80 (Coalinga High School), the lab\'s one school. Links to STU.SC and MST.SC', get: (r: Row) => r.sec!.sc },
   { table: 'SEC', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int); links to STU.SN', get: (r: Row) => r.sec!.sn },
-  { table: 'SEC', code: 'SE', description: 'Section#', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.sec!.se },
+  { table: 'SEC', code: 'SE', description: 'Section#', type: 'number', example: '15', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.sec!.se },
   { table: 'SEC', code: 'CN', description: 'Course ID', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar): the section\'s course; links to CRS.CN', get: (r: Row) => r.sec!.cn },
 ];
 
 export const MST_FIELDS: FieldDef[] = [
   { table: 'MST', code: 'SC', description: 'School', type: 'number', example: '80', source: 'Official', typeNote: 'Number (smallint): 80 (Coalinga High School), the lab\'s one school', get: (r: Row) => r.m!.sc },
-  { table: 'MST', code: 'SE', description: 'Section#', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); school plus section identifies a section', get: (r: Row) => r.m!.se },
+  { table: 'MST', code: 'SE', description: 'Section#', type: 'number', example: '15', source: 'Official', typeNote: 'Number (smallint); school plus section identifies a section', get: (r: Row) => r.m!.se },
   { table: 'MST', code: 'CN', description: 'Course#', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN', get: (r: Row) => r.m!.cn },
   { table: 'MST', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the same school', get: (r: Row) => r.m!.tn },
   { table: 'MST', code: 'PD', description: 'Period', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here', get: (r: Row) => r.m!.pd },
   { table: 'MST', code: 'SM', description: 'Semester', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character: Y, F or S, the values the user\'s Aeries uses (12/11/2026). Y is year-long, F fall and S spring (confirmed by the user). Which course gets which value is invented', get: (r: Row) => r.m!.sm },
-  { table: 'MST', code: 'RM', description: 'Room#', type: 'text', example: '104', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.m!.rm },
+  { table: 'MST', code: 'RM', description: 'Room#', type: 'text', example: '113', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.m!.rm },
 ];
 
 export const CRS_FIELDS: FieldDef[] = [
@@ -106,7 +106,7 @@ export const TCH_FIELDS: FieldDef[] = [
   { table: 'TCH', code: 'TLN', description: 'Tchr Last Name', type: 'text', example: 'Elm', source: 'Official', typeNote: 'Text, up to 50 characters (varchar). Invented', get: (r: Row) => r.t!.tln },
   { table: 'TCH', code: 'EM', description: 'Email', type: 'text', example: 'elm@practice.invalid', source: 'Official', typeNote: 'Text, up to 255 characters (varchar); every address is invented and uses the .invalid domain', get: (r: Row) => r.t!.em },
   { table: 'TCH', code: 'ID', description: 'ID Number', type: 'number', example: '9031', source: 'Official', typeNote: 'Number (int); links to the staff record (STF.ID). Invented', get: (r: Row) => r.t!.id },
-  { table: 'TCH', code: 'RM', description: 'Room', type: 'text', example: '104', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.t!.rm },
+  { table: 'TCH', code: 'RM', description: 'Room', type: 'text', example: '113', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.t!.rm },
 ];
 
 // AHS, IDN, CSE, FOF, FAP. Codes come from the field lists Manuel supplied and from Aeries example queries (Attendance,
@@ -122,15 +122,15 @@ export const AHS_FIELDS: FieldDef[] = [
   { table: 'AHS', code: 'EN', description: 'Enrolled', type: 'number', example: '76', source: 'Official', typeNote: 'Number (smallint): days enrolled, the denominator of an attendance percent', get: (r: Row) => r.ah!.en },
   { table: 'AHS', code: 'PR', description: 'Present', type: 'number', example: '70', source: 'Official', typeNote: 'Number (smallint): days present', get: (r: Row) => r.ah!.pr },
   { table: 'AHS', code: 'AB', description: 'Absences', type: 'number', example: '6', source: 'Official', typeNote: 'Number (smallint); EN minus PR in this lab', get: (r: Row) => r.ah!.ab },
-  { table: 'AHS', code: 'AE', description: 'Excused', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint): excused absences', get: (r: Row) => r.ah!.ae },
-  { table: 'AHS', code: 'AU', description: 'Unexcused', type: 'number', example: '4', source: 'Official', typeNote: 'Number (smallint): unexcused absences', get: (r: Row) => r.ah!.au },
+  { table: 'AHS', code: 'AE', description: 'Excused', type: 'number', example: '5', source: 'Official', typeNote: 'Number (smallint): excused absences', get: (r: Row) => r.ah!.ae },
+  { table: 'AHS', code: 'AU', description: 'Unexcused', type: 'number', example: '1', source: 'Official', typeNote: 'Number (smallint): unexcused absences', get: (r: Row) => r.ah!.au },
   { table: 'AHS', code: 'TD', description: 'Tardies', type: 'number', example: '3', source: 'Official', typeNote: 'Number (smallint)', get: (r: Row) => r.ah!.td },
   { table: 'AHS', code: 'SU', description: 'Days of Suspension', type: 'number', example: '0', source: 'Official', typeNote: 'Number (smallint)', get: (r: Row) => r.ah!.su },
 ];
 
 export const CSE_FIELDS: FieldDef[] = [
   { table: 'CSE', code: 'DI', description: 'Disability', type: 'number', example: '310', source: 'Official', typeNote: 'A code of up to 3 characters (varchar in Aeries). The lab compares it as a number, as SQL Server does in IF CSE.DI > 0. Invented values; use DI? for the description', get: (r: Row) => r.cs!.di, describe: (v) => DISABILITY[String(v)] ?? '' },
-  { table: 'CSE', code: 'ED', description: 'EntryDate', type: 'date', example: '09/14/2024', source: 'Official', typeNote: 'Date (datetime)', get: (r: Row) => r.cs!.ed },
+  { table: 'CSE', code: 'ED', description: 'EntryDate', type: 'date', example: '09/17/2023', source: 'Official', typeNote: 'Date (datetime)', get: (r: Row) => r.cs!.ed },
   { table: 'CSE', code: 'XD', description: 'ExitDate', type: 'date', example: '(blank)', source: 'Official', typeNote: 'Date (datetime); blank while the record is active. Test it with = NULL', get: (r: Row) => r.cs!.xd },
 ];
 
@@ -150,9 +150,9 @@ export const FAP_FIELDS: FieldDef[] = [
 export const CON_FIELDS: FieldDef[] = [
   { table: 'CON', code: 'CD', description: 'Record Type', type: 'text', example: 'P', source: 'Official', typeNote: 'Text, up to 2 characters (varchar). P = Parent/Guardian is a Simulator-assumed code', get: (r: Row) => r.co!.cd },
   { table: 'CON', code: 'RL', description: 'Relation', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, up to 2 characters (varchar): a code from a code table (invented: M, F, G). Use RL? for the description', get: (r: Row) => r.co!.rl, describe: (v) => RELATIONSHIPS[String(v)] ?? '' },
-  { table: 'CON', code: 'EM', description: 'E-Mail', type: 'text', example: 'parent.lopez@practice.invalid', source: 'Official', typeNote: 'Text, up to 255 characters (varchar); blank when the contact has no email. Every address is invented and uses the .invalid domain', get: (r: Row) => r.co!.em },
-  { table: 'CON', code: 'CP', description: 'Cell Phone', type: 'text', example: '555-0142', source: 'Official', typeNote: 'Text, up to 10 characters (varchar); blank when none. Invented numbers', get: (r: Row) => r.co!.cp },
-  { table: 'CON', code: 'TL', description: 'Telephone', type: 'text', example: '555-0177', source: 'Official', typeNote: 'Text, up to 10 characters (varchar); blank when none. Invented numbers', get: (r: Row) => r.co!.tl },
+  { table: 'CON', code: 'EM', description: 'E-Mail', type: 'text', example: 'parent.rivera3@practice.invalid', source: 'Official', typeNote: 'Text, up to 255 characters (varchar); blank when the contact has no email. Every address is invented and uses the .invalid domain', get: (r: Row) => r.co!.em },
+  { table: 'CON', code: 'CP', description: 'Cell Phone', type: 'text', example: '555-0003', source: 'Official', typeNote: 'Text, up to 10 characters (varchar); blank when none. Invented numbers', get: (r: Row) => r.co!.cp },
+  { table: 'CON', code: 'TL', description: 'Telephone', type: 'text', example: '555-1003', source: 'Official', typeNote: 'Text, up to 10 characters (varchar); blank when none. Invented numbers', get: (r: Row) => r.co!.tl },
   { table: 'CON', code: 'PC', description: 'Primary Contact', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character (varchar): Y or N', get: (r: Row) => r.co!.pc },
   { table: 'CON', code: 'OR', description: 'Contact Order', type: 'number', example: '1', source: 'Official', typeNote: 'Number (smallint); 1 is the first contact', get: (r: Row) => r.co!.or },
 ];
@@ -208,7 +208,7 @@ export interface TableDef {
   code: string;
   description: string;
   simulated: boolean;
-  /** Related to STU, so listed after STU is chosen. */
+  /** Whether the table links to STU directly (Db Defs). Informational: paths follow RELATED. */
   relatedToStu: boolean;
   source: SourceTag;
   note: string;
@@ -222,17 +222,17 @@ export const TABLES: TableDef[] = [
   { code: 'ATT', description: 'Attendance Data', simulated: true, relatedToStu: true, source: 'Official', note: 'Simulated as a related table after STU' },
   { code: 'GRD', description: 'Grade Reporting Data', simulated: true, relatedToStu: true, source: 'Official', note: 'Simulated as a related table after STU' },
   { code: 'SEC', description: 'Sections (Student Class Schedules)', simulated: true, relatedToStu: true, source: 'Official', note: 'Student schedule: links a student to a master schedule section' },
-  { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Official', note: 'Sections: period, course, teacher, term. Reached through SEC' },
-  { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Official', note: 'Course titles. Follows MST or GRD' },
-  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Official', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
-  { code: 'AHS', description: 'Attendance History Summary', simulated: true, relatedToStu: true, source: 'Official', note: 'Yearly attendance totals. Follows STU or TCH. Linked by Student ID (AHS.ID = STU.ID, from Db Defs); a row is one student, year and school' },
+  { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Official', note: 'Sections: period, course, teacher, term. Follows SEC or GRD, or starts a path' },
+  { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Official', note: 'Course titles. Follows MST, GRD or SEC, or starts a path' },
+  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Official', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST or GRD (the class teacher at that class\'s school), or starts a path' },
+  { code: 'AHS', description: 'Attendance History Summary', simulated: true, relatedToStu: true, source: 'Official', note: 'Yearly attendance totals. Follows STU or IDN. Linked by Student ID (AHS.ID = STU.ID, from Db Defs); a row is one student, year and school' },
   { code: 'IDN', description: 'Student ID Numbers', simulated: true, relatedToStu: true, source: 'Official', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields (ID Number, names, Birthdate, State ID ...) are not simulated. Aeries example queries put it before CSE (STU IDN CSE); AHS, FOF, CON, TST and FLG can follow it too' },
   { code: 'CSE', description: 'Special Education Data', simulated: true, relatedToStu: true, source: 'Official', note: 'Special education records, one per student (CSE.ID, the Student ID, is its key in Db Defs). Follows STU or IDN (both link on Student ID)' },
-  { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Official', note: '504 plans. Follows STU, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },
+  { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Official', note: '504 plans. Follows STU or IDN, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },
   { code: 'FAP', description: '504 Accommodation Plans', simulated: true, relatedToStu: false, source: 'Official', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan. Db Defs links FAP to FOF on ID and SQ (Student ID and plan sequence); the lab keeps the plan sequence internal, not as a field' },
-  { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Official', note: 'Parents and guardians: email, phones, primary contact. Follows STU, linked by Student ID (CON.PID = STU.ID, from Db Defs)' },
-  { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Official', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
-  { code: 'FLG', description: 'Red Flag Table', simulated: true, relatedToStu: true, source: 'Official', note: 'Medical alert flags. Follows STU, linked by Student ID (FLG.PID = STU.ID, from Db Defs). FLG.TC names the flagged table; the practice flags are MED (medical), ATT and FEE. Whether a MED flag is the right health Y/N is a guess' },
+  { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Official', note: 'Parents and guardians: email, phones, primary contact. Follows STU or IDN, linked by Student ID (CON.PID = STU.ID, from Db Defs)' },
+  { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Official', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU or IDN, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
+  { code: 'FLG', description: 'Red Flag Table', simulated: true, relatedToStu: true, source: 'Official', note: 'Red flags (one flagged table per row). Follows STU or IDN, linked by Student ID (FLG.PID = STU.ID, from Db Defs). FLG.TC names the flagged table; the practice flags are MED (medical), ATT and FEE. Whether a MED flag is the right health Y/N is a guess' },
   // Real tables from the Beginning Query examples (LIST COL ..., LIST LOC ... and so on). They are listed so that naming
   // one says "not simulated" instead of "Invalid table code".
   { code: 'COL', description: 'Colleges', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST COL ID NM AD CY ST ZC TL CD ZX AT' },

@@ -1,11 +1,25 @@
 import type { Cond, DateFn, Diagnostic, DiagKind, FieldDef, FieldRef, MathNode, Op, Operand, Query, SortKey, TableCode } from './types';
-import { BASES, dateFnField, FIELDS_BY_TABLE, linkIndex, lookupField, NOT_SIMULATED_FIELDS, relatedAfter, SIMULATED_TABLES, TABLE_BY_CODE, usToIso } from './schema';
+import { BASES, RELATED, dateFnField, FIELDS_BY_TABLE, linkIndex, lookupField, NOT_SIMULATED_FIELDS, relatedAfter, SIMULATED_TABLES, TABLE_BY_CODE, usToIso } from './schema';
 import { LAB_TODAY } from '../data/helpers';
 import { tokenize } from './tokenizer';
 import type { Token } from './tokenizer';
 
 /** Deepest ( ) nesting the parser accepts, so a pathological query gives an error instead of a stack overflow. */
 const MAX_NESTING = 100;
+
+/** The shortest valid path from STU to a table, for a suggestion (STU FOF FAP, STU SEC MST). */
+function pathFromStu(t: TableCode): TableCode[] {
+  const prev = new Map<TableCode, TableCode>();
+  const queue: TableCode[] = ['STU'];
+  while (queue.length > 0) {
+    const at = queue.shift()!;
+    if (at === t) break;
+    for (const n of RELATED[at]) if (n !== 'STU' && !prev.has(n)) { prev.set(n, at); queue.push(n); }
+  }
+  const out: TableCode[] = [t];
+  while (out[0] !== 'STU' && prev.has(out[0])) out.unshift(prev.get(out[0])!);
+  return out[0] === 'STU' ? out : ['STU', t];
+}
 
 const OPS = new Set<string>(['=', '#', '<', '>', '>=', '<=', ':', ';']);
 const DATE_FNS: DateFn[] = ['DAY', 'MONTH', 'YEAR', 'YEARS'];
@@ -272,7 +286,7 @@ export function parseQuery(text: string): ParseOutput {
       diag(
         'unsupported',
         `Start the table path with ${BASES.join(', ')}, then add ${tcode}`,
-        `Aeries only allows related tables after the first table, and order matters (STU SEC MST works; STU MST SEC does not). In Aeries any table can come first, but this lab starts a path with ${BASES.join(', ')}. Try: ${cmd} STU ${tcode} ...`,
+        `Aeries only allows related tables after the first table, and order matters (STU SEC MST works; STU MST SEC does not). In Aeries any table can come first, but this lab starts a path with ${BASES.join(', ')}. Try: ${cmd} ${pathFromStu(tcode as TableCode).join(' ')} ...`,
         1,
       ),
     );
@@ -294,7 +308,7 @@ export function parseQuery(text: string): ParseOutput {
       return fail(diag('unsupported', `${u2} is already in the table path`, 'Name each table once.', p));
     }
     if (u2 === 'STU') {
-      return fail(diag('unsupported', 'STU can only be the first table', `Start the path with STU, then add the related tables. Try: ${cmd} STU ${base} ...`, p));
+      return fail(diag('unsupported', 'STU can only be the first table', `Start the path with STU, then add the related tables. Try: ${cmd} ${pathFromStu(base).join(' ')} ...`, p));
     }
     tables.push(u2 as TableCode);
     p++;
