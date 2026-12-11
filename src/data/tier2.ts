@@ -56,8 +56,12 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
     } else {
       tst.push({ sc: s.sc, sn: s.sn, id: 'CAASPP', pt: 0, pl: 1 + (s.sn % 4), ss: 2400 + (s.sn % 300), td: iso(2026, 5, 6) });
     }
-    // Medical alert flags (FLG.TC = MED): about one student in eight. The practice data carries no health details, only that a flag exists.
+    // Red flags. FLG.TC names the flagged table, and a student has at most one flag per table (FLG's key is PID and TC).
+    // MED (medical alert) for about one student in eight; FEE (fees and fines) for another eighth; ATT (attendance) for
+    // some of the MED students too, so a list of medical alerts needs IF FLG.TC = MED. No health details, only the flag.
     if (s.sn % 8 === 2) flg.push({ sc: s.sc, sn: s.sn, tc: 'MED', co: '' });
+    if (s.sn % 8 === 2 && s.sn % 3 === 0) flg.push({ sc: s.sc, sn: s.sn, tc: 'ATT', co: '' });
+    if (s.sn % 8 === 5) flg.push({ sc: s.sc, sn: s.sn, tc: 'FEE', co: '' });
 
     if (s.sn % 9 === 4 || s.sn % 17 === 6) {
       const exited = s.sn % 9 !== 4;

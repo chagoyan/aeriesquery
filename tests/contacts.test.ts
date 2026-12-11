@@ -56,7 +56,17 @@ describe('CON, TST and FLG', () => {
     const out = run('LIST STU FLG STU.ID FLG.TC FLG.CO');
     expect(out.ok).toBe(true);
     expect(out.result!.rows.length).toBeGreaterThan(0);
-    expect(rows(out).every((r) => r[1] === 'MED' && r[2] === '')).toBe(true);
+    expect(rows(out).every((r) => ['MED', 'ATT', 'FEE'].includes(r[1]) && r[2] === '')).toBe(true);
+  });
+  it('FLG holds flags on several tables, so medical alerts need IF FLG.TC = MED', () => {
+    const all = rows(run('LIST STU FLG STU.ID FLG.TC'));
+    const med = rows(run('LIST STU FLG STU.ID FLG.TC IF FLG.TC = MED'));
+    expect(new Set(all.map((r) => r[1]))).toEqual(new Set(['MED', 'ATT', 'FEE']));
+    expect(med.length).toBeGreaterThan(0);
+    expect(med.length).toBeLessThan(all.length);
+    expect(med.every((r) => r[1] === 'MED')).toBe(true);
+    // At most one flag per table for a student (FLG's key is PID and TC).
+    expect(new Set(all.map((r) => r.join('|'))).size).toBe(all.length);
   });
   it('FLG.TX is not a field: Aeries has no such field', () => {
     expect(run('LIST STU FLG STU.ID FLG.TX').ok).toBe(false);

@@ -165,7 +165,7 @@ export const TST_FIELDS: FieldDef[] = [
 ];
 
 export const FLG_FIELDS: FieldDef[] = [
-  { table: 'FLG', code: 'TC', description: 'Tbl', type: 'text', example: 'MED', source: 'Official', typeNote: 'Text, up to 4 characters (varchar): the table the flag is on. The user\'s Aeries uses ADS, ATT, CNF, CON, DOC, FEE, IMM, MED, MHS, MNO, PGM, RAL, SEC, STU and VIS. Every flag in the practice data is MED, a medical alert', get: (r: Row) => r.fl!.tc },
+  { table: 'FLG', code: 'TC', description: 'Tbl', type: 'text', example: 'MED', source: 'Official', typeNote: 'Text, up to 4 characters (varchar): the table the flag is on. The user\'s Aeries uses ADS, ATT, CNF, CON, DOC, FEE, IMM, MED, MHS, MNO, PGM, RAL, SEC, STU and VIS. The practice data has MED (medical alert), ATT and FEE flags', get: (r: Row) => r.fl!.tc },
   { table: 'FLG', code: 'CO', description: 'Comment', type: 'text', example: '(blank)', source: 'Official', typeNote: 'Text, any length (nvarchar max); always blank in the practice data', get: (r: Row) => r.fl!.co },
 ];
 
@@ -213,34 +213,33 @@ export interface TableDef {
   note: string;
 }
 
-// Table codes and descriptions are read from Aeries Query screenshots (Official for
-// interface text). STU is simulated alone; GRD and ATT only as a second table after STU.
+// Table codes and descriptions are the names in the user's Aeries table list (Db Defs Table List, 12/11/2026), which
+// the Query screen's TABLES panel also shows (user screenshots).
 export const TABLES: TableDef[] = [
   { code: 'STU', description: 'Student Data', simulated: true, relatedToStu: false, source: 'Official', note: 'Simulated' },
   { code: 'ABS', description: 'Absence Codes', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Its codes are listed in the Reference tab' },
   { code: 'ATT', description: 'Attendance Data', simulated: true, relatedToStu: true, source: 'Official', note: 'Simulated as a related table after STU' },
-  { code: 'GRD', description: 'Grades', simulated: true, relatedToStu: true, source: 'Official', note: 'Simulated as a related table after STU' },
-  { code: 'SEC', description: 'Student Classes', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Student schedule: links a student to a master schedule section' },
-  { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Sections: period, course, teacher, term. Reached through SEC' },
-  { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Course titles. Follows MST or GRD' },
-  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
-  { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH. Linked by Student ID (AHS.ID = STU.ID, from Db Defs); a row is one student, year and school' },
-  { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Student ID Numbers in Db Defs. Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields (ID Number, names, Birthdate, State ID ...) are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
-  { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records, one per student (CSE.ID, the Student ID, is its key in Db Defs). Follows IDN' },
-  { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },
-  { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan. Db Defs links FAP to FOF on ID and SQ (Student ID and plan sequence); the lab keeps the plan sequence internal, not as a field' },
-  { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU, linked by Student ID (CON.PID = STU.ID, from Db Defs)' },
-  { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
-  { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU, linked by Student ID (FLG.PID = STU.ID, from Db Defs). Aeries calls FLG the Red Flag Table; FLG.TC names the flagged table, and the practice flags are all MED (medical). Whether a MED flag is the right health Y/N is a guess' },
+  { code: 'GRD', description: 'Grade Reporting Data', simulated: true, relatedToStu: true, source: 'Official', note: 'Simulated as a related table after STU' },
+  { code: 'SEC', description: 'Sections (Student Class Schedules)', simulated: true, relatedToStu: true, source: 'Official', note: 'Student schedule: links a student to a master schedule section' },
+  { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Official', note: 'Sections: period, course, teacher, term. Reached through SEC' },
+  { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Official', note: 'Course titles. Follows MST or GRD' },
+  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Official', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
+  { code: 'AHS', description: 'Attendance History Summary', simulated: true, relatedToStu: true, source: 'Official', note: 'Yearly attendance totals. Follows STU or TCH. Linked by Student ID (AHS.ID = STU.ID, from Db Defs); a row is one student, year and school' },
+  { code: 'IDN', description: 'Student ID Numbers', simulated: true, relatedToStu: true, source: 'Official', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields (ID Number, names, Birthdate, State ID ...) are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
+  { code: 'CSE', description: 'Special Education Data', simulated: true, relatedToStu: false, source: 'Official', note: 'Special education records, one per student (CSE.ID, the Student ID, is its key in Db Defs). Follows IDN' },
+  { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Official', note: '504 plans. Follows STU, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },
+  { code: 'FAP', description: '504 Accommodation Plans', simulated: true, relatedToStu: false, source: 'Official', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan. Db Defs links FAP to FOF on ID and SQ (Student ID and plan sequence); the lab keeps the plan sequence internal, not as a field' },
+  { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Official', note: 'Parents and guardians: email, phones, primary contact. Follows STU, linked by Student ID (CON.PID = STU.ID, from Db Defs)' },
+  { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Official', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
+  { code: 'FLG', description: 'Red Flag Table', simulated: true, relatedToStu: true, source: 'Official', note: 'Medical alert flags. Follows STU, linked by Student ID (FLG.PID = STU.ID, from Db Defs). FLG.TC names the flagged table; the practice flags are MED (medical), ATT and FEE. Whether a MED flag is the right health Y/N is a guess' },
   // Real tables from the Beginning Query examples (LIST COL ..., LIST LOC ... and so on). They are listed so that naming
-  // one says "not simulated" instead of "Invalid table code". Their descriptions paraphrase those examples, not the
-  // Aeries Tables list, which the lab has not seen for them.
+  // one says "not simulated" instead of "Invalid table code".
   { code: 'COL', description: 'Colleges', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST COL ID NM AD CY ST ZC TL CD ZX AT' },
-  { code: 'LOC', description: 'District schools', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST LOC CD NM AD CY ST ZC AC TL LO HI' },
+  { code: 'LOC', description: 'Location Data (Schools)', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST LOC CD NM AD CY ST ZC AC TL LO HI' },
   { code: 'LKR', description: 'Lockers', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST LKR LK CM SN C1 C2 C3 C4 C5 SE' },
-  { code: 'EMP', description: 'Employers for work permits', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST EMP CD NM AD CY ST ZC ZX TL' },
-  { code: 'REQ', description: 'Graduation requirements', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST REQ CD SA C1 C2 C3 C4 GRT' },
-  { code: 'CTL', description: 'Tests', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST CTL ID PT NM A1 GR BY ID PT' },
+  { code: 'EMP', description: 'Employers (Work Permits)', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST EMP CD NM AD CY ST ZC ZX TL' },
+  { code: 'REQ', description: 'Graduation Requirements', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST REQ CD SA C1 C2 C3 C4 GRT' },
+  { code: 'CTL', description: 'Testing Control Table', simulated: false, relatedToStu: false, source: 'Official', note: 'Not simulated. Beginning Query example: LIST CTL ID PT NM A1 GR BY ID PT' },
 ];
 
 /**

@@ -442,7 +442,7 @@ describe('Beginning Query examples', () => {
     }
   });
   it('a real table from the examples says it is not simulated; a made-up code is still an invalid table code', () => {
-    const names: Record<string, string> = { COL: 'Colleges', LOC: 'District schools', LKR: 'Lockers', EMP: 'Employers for work permits', REQ: 'Graduation requirements', CTL: 'Tests' };
+    const names: Record<string, string> = { COL: 'Colleges', LOC: 'Location Data (Schools)', LKR: 'Lockers', EMP: 'Employers (Work Permits)', REQ: 'Graduation Requirements', CTL: 'Testing Control Table' };
     for (const [code, name] of Object.entries(names)) {
       const d = errorOf(`LIST ${code} CD NM`);
       expect([d.kind, d.message]).toEqual(['unsupported', `Table ${code} (${name}) is not simulated`]);
