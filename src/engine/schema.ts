@@ -80,6 +80,7 @@ export const SEC_FIELDS: FieldDef[] = [
   { table: 'SEC', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here. Links to STU.SC and MST.SC', get: (r: Row) => r.sec!.sc },
   { table: 'SEC', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int); links to STU.SN', get: (r: Row) => r.sec!.sn },
   { table: 'SEC', code: 'SE', description: 'Section#', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.sec!.se },
+  { table: 'SEC', code: 'CN', description: 'Course ID', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar): the section\'s course; links to CRS.CN', get: (r: Row) => r.sec!.cn },
 ];
 
 export const MST_FIELDS: FieldDef[] = [
@@ -225,8 +226,8 @@ export const TABLES: TableDef[] = [
   { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Official', note: 'Course titles. Follows MST or GRD' },
   { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Official', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
   { code: 'AHS', description: 'Attendance History Summary', simulated: true, relatedToStu: true, source: 'Official', note: 'Yearly attendance totals. Follows STU or TCH. Linked by Student ID (AHS.ID = STU.ID, from Db Defs); a row is one student, year and school' },
-  { code: 'IDN', description: 'Student ID Numbers', simulated: true, relatedToStu: true, source: 'Official', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields (ID Number, names, Birthdate, State ID ...) are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
-  { code: 'CSE', description: 'Special Education Data', simulated: true, relatedToStu: false, source: 'Official', note: 'Special education records, one per student (CSE.ID, the Student ID, is its key in Db Defs). Follows IDN' },
+  { code: 'IDN', description: 'Student ID Numbers', simulated: true, relatedToStu: true, source: 'Official', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields (ID Number, names, Birthdate, State ID ...) are not simulated. Aeries example queries put it before CSE (STU IDN CSE); AHS, FOF, CON, TST and FLG can follow it too' },
+  { code: 'CSE', description: 'Special Education Data', simulated: true, relatedToStu: true, source: 'Official', note: 'Special education records, one per student (CSE.ID, the Student ID, is its key in Db Defs). Follows STU or IDN (both link on Student ID)' },
   { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Official', note: '504 plans. Follows STU, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },
   { code: 'FAP', description: '504 Accommodation Plans', simulated: true, relatedToStu: false, source: 'Official', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan. Db Defs links FAP to FOF on ID and SQ (Student ID and plan sequence); the lab keeps the plan sequence internal, not as a field' },
   { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Official', note: 'Parents and guardians: email, phones, primary contact. Follows STU, linked by Student ID (CON.PID = STU.ID, from Db Defs)' },
@@ -244,20 +245,23 @@ export const TABLES: TableDef[] = [
 
 /**
  * The links the lab simulates, from a table to the tables it relates to. Every link is in the Related Tables of the
- * user's Db Defs prints (12/11/2026): STU to SEC, GRD and ATT (SC, SN), TCH (SC, CU) and AHS, IDN, FOF, CON, TST, FLG
- * (Student ID); SEC to MST (SC, SE); MST and GRD to CRS (CN) and TCH (SC, TN); IDN to CSE (ID); FOF to FAP (ID, SQ).
- * CRS and TCH reach MST only when the path starts with them (LIST CRS MST TCH, and a teacher's sections).
+ * user's Db Defs prints (12/11/2026): STU to SEC, GRD and ATT (SC, SN), TCH (SC, CU) and AHS, IDN, CSE, FOF, CON, TST,
+ * FLG (Student ID); SEC to MST (SC, SE) and CRS (CN); MST to CRS (CN) and TCH (SC, TN); GRD to CRS (CN), TCH (SC, TN)
+ * and MST (SC, SE); IDN to CSE, AHS, FOF, CON, TST and FLG (Student ID); FOF to FAP (ID, SQ). CRS and TCH reach MST
+ * only when the path starts with them (LIST CRS MST TCH, and a teacher's sections).
+ * Each link is used in the direction that keeps a row to one student. MST to GRD, TCH to ATT and TCH to CSE are in Db
+ * Defs too but are left out: joined by section or teacher they would bring in other students' records.
  */
 export const RELATED: Record<TableCode, TableCode[]> = {
-  STU: ['ATT', 'GRD', 'SEC', 'TCH', 'AHS', 'IDN', 'FOF', 'CON', 'TST', 'FLG'],
+  STU: ['ATT', 'GRD', 'SEC', 'TCH', 'AHS', 'IDN', 'CSE', 'FOF', 'CON', 'TST', 'FLG'],
   ATT: [],
-  GRD: ['CRS', 'TCH'],
-  SEC: ['MST'],
+  GRD: ['CRS', 'TCH', 'MST'],
+  SEC: ['MST', 'CRS'],
   MST: ['CRS', 'TCH'],
   CRS: [],
   TCH: [],
   AHS: [],
-  IDN: ['CSE'],
+  IDN: ['CSE', 'AHS', 'FOF', 'CON', 'TST', 'FLG'],
   CSE: [],
   FOF: ['FAP'],
   FAP: [],

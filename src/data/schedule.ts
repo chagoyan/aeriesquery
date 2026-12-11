@@ -25,7 +25,7 @@ export function buildSchedule(raw: GradeRec[]): { grades: GradeRec[]; sec: SecRe
     mst.push({ sc: g.sc, se: n, pd: g.pd, cn: g.cn, tn: g.tn, sm: termFor(g.cn), rm: roomFor(g.tn) });
   }
   const grades = raw.map((g) => ({ ...g, se: seOf.get(keyOf(g))! }));
-  const sec: SecRec[] = grades.map((g) => ({ sc: g.sc, sn: g.sn, se: g.se }));
+  const sec: SecRec[] = grades.map((g) => ({ sc: g.sc, sn: g.sn, se: g.se, cn: g.cn }));
   return { grades, sec, mst };
 }
 

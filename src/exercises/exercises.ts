@@ -520,7 +520,7 @@ export const EXERCISES: Exercise[] = [
     optional: true,
     unlockAfter: 8,
     intro:
-      'CSE holds special education records and FOF holds 504 plans. A record that has not ended has a blank end date: FOF.ED (Leave Date) for a 504 plan, CSE.XD (ExitDate) for special education. Test for a blank date with = NULL. Put ? after a code field (CSE.DI?) to show its description instead of the code. In this lab CSE follows IDN (STU IDN CSE), as in the Aeries examples. All the students and records here are invented.',
+      'CSE holds special education records and FOF holds 504 plans. A record that has not ended has a blank end date: FOF.ED (Leave Date) for a 504 plan, CSE.XD (ExitDate) for special education. Test for a blank date with = NULL. Put ? after a code field (CSE.DI?) to show its description instead of the code. CSE links to the student by Student ID, so it can follow STU (STU CSE) or IDN (STU IDN CSE, as in the Aeries examples). All the students and records here are invented.',
     example: { query: 'LIST STU FOF STU.NM FOF.MT? FOF.RD IF FOF.ED = NULL', note: 'Active 504 plans with the Meeting Type and the Next Review Date.' },
     steps: [
       {
@@ -532,7 +532,7 @@ export const EXERCISES: Exercise[] = [
       },
       {
         task: 'List the students with an active IEP: STU.NM, CSE.DI? (the disability description) and CSE.ED (EntryDate). An IEP is active when CSE.DI is above 0 and CSE.XD (ExitDate) is NULL.',
-        hint: 'The path is STU IDN CSE. Put ? right after CSE.DI with no space.',
+        hint: 'The path is STU IDN CSE (STU CSE also works). Put ? right after CSE.DI with no space.',
         solution: 'LIST STU IDN CSE STU.NM CSE.DI? CSE.ED IF CSE.DI > 0 AND CSE.XD = NULL',
         required: ['STU.NM', 'CSE.DI?', 'CSE.ED'],
         ordered: false,

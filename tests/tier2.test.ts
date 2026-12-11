@@ -76,8 +76,8 @@ describe('start-anywhere paths', () => {
   });
   it('relatedAfter depends on the path', () => {
     expect(relatedAfter(['STU'])).toContain('TCH');
-    expect(relatedAfter(['STU', 'TCH'])).toEqual(['ATT', 'GRD', 'SEC', 'AHS', 'IDN', 'FOF', 'CON', 'TST', 'FLG']);
-    expect(relatedAfter(['STU', 'SEC', 'MST', 'TCH'])).toEqual(['CRS', 'ATT', 'GRD', 'AHS', 'IDN', 'FOF', 'CON', 'TST', 'FLG']);
+    expect(relatedAfter(['STU', 'TCH'])).toEqual(['ATT', 'GRD', 'SEC', 'AHS', 'IDN', 'CSE', 'FOF', 'CON', 'TST', 'FLG']);
+    expect(relatedAfter(['STU', 'SEC', 'MST', 'TCH'])).toEqual(['CRS', 'ATT', 'GRD', 'AHS', 'IDN', 'CSE', 'FOF', 'CON', 'TST', 'FLG']);
     expect(relatedAfter(['CRS'])).toEqual(['MST']);
     expect(relatedAfter(['TCH'])).toEqual(['MST']);
     expect(relatedAfter(['MST', 'CRS'])).toEqual(['TCH']);
@@ -243,5 +243,34 @@ describe('exercises 13 to 15', () => {
   it('the whole-number percent step does not accept the decimal version', () => {
     const st = EXERCISES.find((e) => e.id === 14)!.steps[0];
     expect(checkStep(st, 'LIST STU AHS STU.NM AHS.PR AHS.EN (( 1.0 * AHS.PR / AHS.EN * 100 ))', false, [PRACTICE], LAB_TODAY).pass).toBe(false);
+  });
+});
+
+describe('more table links (Db Defs Related Tables)', () => {
+  it('STU CSE gives the same rows as STU IDN CSE', () => {
+    for (const b of [PRACTICE, CHECK]) expect(rows(run('LIST STU CSE STU.ID CSE.DI CSE.ED', b))).toEqual(rows(run('LIST STU IDN CSE STU.ID CSE.DI CSE.ED', b)));
+  });
+  it('STU SEC CRS gives the same course titles as STU SEC MST CRS', () => {
+    for (const b of [PRACTICE, CHECK]) expect(rows(run('LIST STU SEC CRS STU.SN SEC.SE CRS.CO', b))).toEqual(rows(run('LIST STU SEC MST CRS STU.SN SEC.SE CRS.CO', b)));
+  });
+  it('STU GRD MST joins each grade record to its own section', () => {
+    for (const b of [PRACTICE, CHECK]) {
+      const o = run('LIST STU GRD MST GRD.SE MST.SE GRD.CN MST.CN', b);
+      expect(o.result!.rows.length).toBeGreaterThan(0);
+      expect(rows(o).every((r) => r[0] === r[1] && r[2] === r[3])).toBe(true);
+    }
+  });
+  it('AHS, FOF, CON, TST and FLG can follow IDN with the same rows as after STU', () => {
+    for (const [t, f] of [['AHS', 'AHS.EN'], ['FOF', 'FOF.MT'], ['CON', 'CON.RL'], ['TST', 'TST.PL'], ['FLG', 'FLG.TC']]) {
+      expect(rows(run(`LIST STU IDN ${t} STU.ID ${f}`))).toEqual(rows(run(`LIST STU ${t} STU.ID ${f}`)));
+    }
+  });
+});
+
+describe('exercise 15 accepts STU CSE', () => {
+  it('the CSE step passes with STU CSE as well as STU IDN CSE', () => {
+    const step = EXERCISES.flatMap((e) => e.steps).find((s) => s.solution === 'LIST STU IDN CSE STU.NM CSE.DI? CSE.ED IF CSE.DI > 0 AND CSE.XD = NULL')!;
+    expect(step).toBeDefined();
+    expect(checkStep(step, 'LIST STU CSE STU.NM CSE.DI? CSE.ED IF CSE.DI > 0 AND CSE.XD = NULL', false, [PRACTICE, CHECK], LAB_TODAY).pass).toBe(true);
   });
 });

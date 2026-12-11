@@ -33,9 +33,9 @@ const mst: MstRec[] = [
   { sc: '200', se: 2, pd: 3, cn: '1110', tn: 22, sm: 'Y', rm: '202' },
 ];
 const sec: SecRec[] = [
-  { sc: '100', sn: 1, se: 1 },
-  { sc: '200', sn: 1, se: 1 },
-  { sc: '200', sn: 2, se: 2 },
+  { sc: '100', sn: 1, se: 1, cn: '1110' },
+  { sc: '200', sn: 1, se: 1, cn: '1110' },
+  { sc: '200', sn: 2, se: 2, cn: '1110' },
 ];
 const TEACHERS: Bundle = {
   //    sc   sn  id     last     first mid sx gr birthdate     guardian     cu

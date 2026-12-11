@@ -98,9 +98,9 @@ describe('table chains', () => {
     expect(viaCrs.result!.rows.every((r) => r.cells[0] === r.cells[1])).toBe(true);
   });
   it('a table that relates to nothing before it still breaks the chain', () => {
-    const o = run('LIST STU GRD MST STU.LN MST.PD');
+    const o = run('LIST STU SEC FAP STU.LN FAP.CD');
     expect(o.result!.rows.length).toBe(0);
-    expect(o.diagnostics.find((d) => d.kind === 'info')!.message).toMatch(/MST does not relate to STU or GRD/);
+    expect(o.diagnostics.find((d) => d.kind === 'info')!.message).toMatch(/FAP does not relate to STU or SEC/);
   });
   it('tables in a chain need qualified fields', () => {
     const o = run('LIST STU SEC MST LN MST.PD');
@@ -143,7 +143,7 @@ describe('guidance for chains', () => {
     expect(a.text).toBe('LIST STU SEC ');
     const b = insertToken(a.text, a.text.length, 'table', 'MST');
     expect(b.text).toBe('LIST STU SEC MST ');
-    expect(insertToken(a.text, a.text.length, 'table', 'CSE').hint).toMatch(/CSE does not relate to STU or SEC/);
+    expect(insertToken(a.text, a.text.length, 'table', 'FAP').hint).toMatch(/FAP does not relate to STU or SEC/);
     const c = insertToken(b.text, b.text.length, 'table', 'CRS');
     expect(c.text).toBe('LIST STU SEC MST CRS ');
     const f = insertToken(c.text, 6, 'field', 'STU.LN');

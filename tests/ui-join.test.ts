@@ -9,9 +9,10 @@ describe('click insertion with a related table', () => {
     const a = insertToken('LIST STU ', end('LIST STU '), 'table', 'GRD');
     expect(a.text).toBe('LIST STU GRD ');
     expect(insertToken(a.text, end(a.text), 'table', 'ATT').text).toBe('LIST STU GRD ATT ');
-    const b = insertToken(a.text, end(a.text), 'table', 'MST');
+    expect(insertToken(a.text, end(a.text), 'table', 'MST').text).toBe('LIST STU GRD MST ');
+    const b = insertToken(a.text, end(a.text), 'table', 'FAP');
     expect(b.text).toBe(a.text);
-    expect(b.hint).toMatch(/MST does not relate to STU or GRD/);
+    expect(b.hint).toMatch(/FAP does not relate to STU or GRD/);
   });
   it('a related table clicked first is refused with a hint, while MST, CRS, TCH and STU can start a path', () => {
     const r = insertToken('LIST ', 5, 'table', 'GRD');

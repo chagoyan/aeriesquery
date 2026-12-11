@@ -341,7 +341,11 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
       }
     } else if (t === 'MST') {
       for (const r of rows) {
-        if (via === 'SEC' && r.sec) {
+        if (via === 'GRD' && r.g) {
+          // GRD to MST: the grade record's section, at its school (MST SC, SE = GRD SC, SE).
+          const m = mstBy.get(`${r.g.sc}\u0001${r.g.se}`);
+          if (m) next.push({ ...r, m });
+        } else if (via === 'SEC' && r.sec) {
           const m = mstOf(r.sec);
           if (m) next.push({ ...r, m });
         } else if (via === 'CRS' && r.c) {
@@ -354,7 +358,7 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
       }
     } else if (t === 'CRS') {
       for (const r of rows) {
-        const cn = (via === 'MST' ? r.m : r.g)?.cn;
+        const cn = via === 'MST' ? r.m?.cn : via === 'GRD' ? r.g?.cn : via === 'SEC' ? r.sec?.cn : undefined;
         const c = cn === undefined ? undefined : crsBy.get(cn);
         if (c) next.push({ ...r, c });
       }

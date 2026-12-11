@@ -146,6 +146,7 @@ export interface SecRec {
   sc: string;
   sn: number;
   se: number; // Section number, unique within a school (matches MST.SE and GRD.SE)
+  cn: string; // Course ID (SEC.CN), the section's course; links to CRS.CN
 }
 
 /** One master-schedule section (MST). */
