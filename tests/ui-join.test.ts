@@ -5,12 +5,13 @@ import { nextStep } from '../src/engine/nextStep';
 const end = (t: string) => t.length;
 
 describe('click insertion with a related table', () => {
-  it('adds GRD right after STU, and an unrelated second table is refused with a hint', () => {
+  it('adds GRD right after STU, then any table related to STU or GRD; an unrelated table is refused with a hint', () => {
     const a = insertToken('LIST STU ', end('LIST STU '), 'table', 'GRD');
     expect(a.text).toBe('LIST STU GRD ');
-    const b = insertToken(a.text, end(a.text), 'table', 'ATT');
+    expect(insertToken(a.text, end(a.text), 'table', 'ATT').text).toBe('LIST STU GRD ATT ');
+    const b = insertToken(a.text, end(a.text), 'table', 'MST');
     expect(b.text).toBe(a.text);
-    expect(b.hint).toMatch(/ATT does not relate to GRD/);
+    expect(b.hint).toMatch(/MST does not relate to STU or GRD/);
   });
   it('a related table clicked first is refused with a hint, while MST, CRS, TCH and STU can start a path', () => {
     const r = insertToken('LIST ', 5, 'table', 'GRD');

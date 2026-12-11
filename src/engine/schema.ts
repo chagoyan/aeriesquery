@@ -243,10 +243,10 @@ export const TABLES: TableDef[] = [
 ];
 
 /**
- * Which tables can follow which. In Aeries the picker lists only tables related to the LAST table chosen, and a
- * chain that breaks returns "Your query does not return any data!" (Aeries Table Relations article: STU SEC MST CRS TCH
- * works, STU MST SEC CRS TCH does not). STU to SEC/ATT/GRD, SEC to MST, and MST to CRS/TCH are documented; GRD to CRS/TCH
- * are confirmed by the user's Db Defs prints (12/11/2026); CRS to TCH comes from Aeries grade queries.
+ * The links the lab simulates, from a table to the tables it relates to. Every link is in the Related Tables of the
+ * user's Db Defs prints (12/11/2026): STU to SEC, GRD and ATT (SC, SN), TCH (SC, CU) and AHS, IDN, FOF, CON, TST, FLG
+ * (Student ID); SEC to MST (SC, SE); MST and GRD to CRS (CN) and TCH (SC, TN); IDN to CSE (ID); FOF to FAP (ID, SQ).
+ * CRS and TCH reach MST only when the path starts with them (LIST CRS MST TCH, and a teacher's sections).
  */
 export const RELATED: Record<TableCode, TableCode[]> = {
   STU: ['ATT', 'GRD', 'SEC', 'TCH', 'AHS', 'IDN', 'FOF', 'CON', 'TST', 'FLG'],
@@ -254,8 +254,8 @@ export const RELATED: Record<TableCode, TableCode[]> = {
   GRD: ['CRS', 'TCH'],
   SEC: ['MST'],
   MST: ['CRS', 'TCH'],
-  CRS: ['TCH'],
-  TCH: ['AHS', 'IDN'],
+  CRS: [],
+  TCH: [],
   AHS: [],
   IDN: ['CSE'],
   CSE: [],
@@ -266,17 +266,34 @@ export const RELATED: Record<TableCode, TableCode[]> = {
   FLG: [],
 };
 
+/** The tables the table at position i of a path links to. A path that starts at CRS or TCH continues to MST. */
+function linksFrom(path: TableCode[], i: number): TableCode[] {
+  if (i === 0 && (path[0] === 'CRS' || path[0] === 'TCH')) return ['MST'];
+  return RELATED[path[i]];
+}
+
 /**
- * The tables that can follow the last table of a path. Mostly the RELATED map, with three path-dependent cases: a path
- * that starts at CRS continues to MST (CRS MST TCH), a path that starts at TCH continues to MST, and TCH only reaches AHS
- * and IDN straight after STU, because those need a student. Starting at MST, CRS or TCH is Aeries behavior (LIST MST CRS TCH
- * is a documented query); which joins work from those starts is partly Simulator-assumed.
+ * The position of the earlier table that path[i] links to: the nearest one before it that it relates to, or -1 when
+ * none does (a broken chain). A table may relate to ANY earlier table, not only the one right before it: Aeries example
+ * queries use STU TCH AHS (AHS relates to STU, not TCH) and STU SEC MST CRS TCH (TCH relates to MST, not CRS), and the
+ * Aeries Table Relations article's broken chain, STU MST SEC, fails because MST relates to no table before it. Joining
+ * to the NEAREST related table (so STU SEC MST TCH finds the class teacher through MST, not the student's teacher
+ * through STU.CU) is Simulator-assumed.
+ */
+export function linkIndex(path: TableCode[], i: number): number {
+  for (let j = i - 1; j >= 0; j--) if (linksFrom(path, j).includes(path[i])) return j;
+  return -1;
+}
+
+/**
+ * The tables that can be added to a path: every table that relates to some table already in it, and is not in it yet.
+ * (The Aeries Tables list shows only the tables related to the last table chosen; the lab lists every table that can be
+ * added, because it simulates only some of the tables Aeries would list.)
  */
 export function relatedAfter(path: TableCode[]): TableCode[] {
-  const last = path[path.length - 1];
-  if (last === 'CRS') return path[0] === 'CRS' ? ['MST'] : ['TCH'];
-  if (last === 'TCH') return path[0] === 'STU' ? (path.length === 2 ? ['AHS', 'IDN'] : []) : path.length === 1 ? ['MST'] : [];
-  return RELATED[last];
+  const out: TableCode[] = [];
+  for (let j = path.length - 1; j >= 0; j--) for (const t of linksFrom(path, j)) if (!path.includes(t) && !out.includes(t)) out.push(t);
+  return out;
 }
 
 export const SIMULATED_TABLES = TABLES.filter((t) => t.simulated).map((t) => t.code);

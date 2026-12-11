@@ -76,8 +76,8 @@ describe('start-anywhere paths', () => {
   });
   it('relatedAfter depends on the path', () => {
     expect(relatedAfter(['STU'])).toContain('TCH');
-    expect(relatedAfter(['STU', 'TCH'])).toEqual(['AHS', 'IDN']);
-    expect(relatedAfter(['STU', 'SEC', 'MST', 'TCH'])).toEqual([]);
+    expect(relatedAfter(['STU', 'TCH'])).toEqual(['ATT', 'GRD', 'SEC', 'AHS', 'IDN', 'FOF', 'CON', 'TST', 'FLG']);
+    expect(relatedAfter(['STU', 'SEC', 'MST', 'TCH'])).toEqual(['CRS', 'ATT', 'GRD', 'AHS', 'IDN', 'FOF', 'CON', 'TST', 'FLG']);
     expect(relatedAfter(['CRS'])).toEqual(['MST']);
     expect(relatedAfter(['TCH'])).toEqual(['MST']);
     expect(relatedAfter(['MST', 'CRS'])).toEqual(['TCH']);
@@ -86,7 +86,7 @@ describe('start-anywhere paths', () => {
     expect(insertToken('LIST ', 5, 'table', 'MST').text).toBe('LIST MST ');
     const a = insertToken('LIST MST ', 9, 'table', 'CRS');
     expect(a.text).toBe('LIST MST CRS ');
-    expect(insertToken(a.text, a.text.length, 'table', 'SEC').hint).toMatch(/SEC does not relate to CRS/);
+    expect(insertToken(a.text, a.text.length, 'table', 'SEC').hint).toMatch(/SEC does not relate to MST or CRS/);
     expect(insertToken('LIST STU TCH ', 13, 'table', 'AHS').text).toBe('LIST STU TCH AHS ');
   });
 });

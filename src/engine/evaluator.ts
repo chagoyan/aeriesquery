@@ -20,7 +20,7 @@ import type {
   Row,
   Student,
 } from './types';
-import { ABS_CODES, FIELDS_BY_TABLE, isoToUs, LIST_STU_FIELDS, usToIso } from './schema';
+import { ABS_CODES, FIELDS_BY_TABLE, isoToUs, linkIndex, LIST_STU_FIELDS, usToIso } from './schema';
 
 /** A runtime error in a query, shown like an Aeries/SQL error (for example divide by zero). */
 export class QueryError extends Error {}
@@ -315,8 +315,11 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
     for (const r of list ?? []) m.set(key(r.sc, r.sn), [...(m.get(key(r.sc, r.sn)) ?? []), r]);
     return m;
   };
-  let prev: TableCode = q.table;
-  for (const t of q.tables) {
+  const path: TableCode[] = [q.table, ...q.tables];
+  for (let i = 1; i < path.length; i++) {
+    const t = path[i];
+    // The earlier table this one links to (the nearest related one; see linkIndex). q.broken is unset, so it exists.
+    const via = path[linkIndex(path, i)];
     const next: Row[] = [];
     if (t === 'GRD') {
       const by = group(opts.grades);
@@ -338,30 +341,30 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
       }
     } else if (t === 'MST') {
       for (const r of rows) {
-        if (r.sec) {
+        if (via === 'SEC' && r.sec) {
           const m = mstOf(r.sec);
           if (m) next.push({ ...r, m });
-        } else if (r.c) {
+        } else if (via === 'CRS' && r.c) {
           // CRS to MST: every section of the course.
           for (const m of mstSorted.filter((x) => x.cn === r.c!.cn)) next.push({ ...r, m });
-        } else if (r.t) {
+        } else if (via === 'TCH' && r.t) {
           // TCH to MST: every section the teacher teaches at their own school.
           for (const m of mstSorted.filter((x) => x.sc === r.t!.sc && x.tn === r.t!.tn)) next.push({ ...r, m });
         }
       }
     } else if (t === 'CRS') {
       for (const r of rows) {
-        const cn = (r.m ?? r.g)?.cn;
+        const cn = (via === 'MST' ? r.m : r.g)?.cn;
         const c = cn === undefined ? undefined : crsBy.get(cn);
         if (c) next.push({ ...r, c });
       }
     } else if (t === 'TCH') {
       for (const r of rows) {
-        // Straight after STU the teacher is the student's own teacher (STU.CU; 0 means none) at the student's school.
-        // Otherwise it is the section's or grade's teacher at that section's school.
-        const cls = r.m ?? r.g;
-        const sc = prev === 'STU' ? r.s.sc : cls?.sc;
-        const tn = prev === 'STU' ? (r.s.cu === 0 ? undefined : r.s.cu) : cls?.tn;
+        // Linked to STU, the teacher is the student's own teacher (STU.CU; 0 means none) at the student's school.
+        // Linked to MST or GRD, it is that class's teacher at the class's school.
+        const cls = via === 'MST' ? r.m : via === 'GRD' ? r.g : undefined;
+        const sc = via === 'STU' ? r.s.sc : cls?.sc;
+        const tn = via === 'STU' ? (r.s.cu === 0 ? undefined : r.s.cu) : cls?.tn;
         const tc = tn === undefined || sc === undefined ? undefined : tchBy.get(`${sc}\u0001${tn}`);
         if (tc) next.push({ ...r, t: tc });
       }
@@ -395,7 +398,6 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
       for (const r of rows) if (r.fo) for (const fp of by.get(planKey(r.fo)) ?? []) next.push({ ...r, fp });
     }
     rows = next;
-    prev = t;
   }
   return rows;
 }

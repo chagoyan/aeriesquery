@@ -289,7 +289,7 @@ export interface Query {
   table: TableCode;
   /** The related tables after the first table, in order (for example SEC MST CRS TCH). Empty for a one-table query. */
   tables: TableCode[];
-  /** Set when a table does not relate to the one before it. The query is valid but returns no data. */
+  /** Set when a table relates to no table before it in the path (to is that table, from the one right before it). The query is valid but returns no data. */
   broken?: { from: TableCode; to: TableCode };
   fields: FieldRef[];
   by: SortKey[];

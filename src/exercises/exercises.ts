@@ -361,7 +361,7 @@ export const EXERCISES: Exercise[] = [
     optional: true,
     unlockAfter: 8,
     intro:
-      'SEC lists the classes a student is in. MST describes each class: period, course, teacher and term. CRS has the course title and TCH the teacher. Each table must relate to the one before it, so the path runs STU SEC MST CRS TCH. One row is one class for one student, and every field is written with its table.',
+      'SEC lists the classes a student is in. MST describes each class: period, course, teacher and term. CRS has the course title and TCH the teacher. Each table must relate to a table before it, so the path runs STU SEC MST CRS TCH: SEC relates to STU, MST to SEC, CRS to MST, and TCH to MST. One row is one class for one student, and every field is written with its table.',
     example: { query: 'LIST STU SEC MST STU.LN MST.PD MST.RM IF MST.PD = 5', note: 'Students and the rooms of their period 5 classes.' },
     steps: [
       {
@@ -388,7 +388,7 @@ export const EXERCISES: Exercise[] = [
       },
       {
         task: 'Fix the broken query so it lists the period 2 classes with STU.LN and MST.PD. It returns no data as written.',
-        hint: 'Each table must relate to the one before it. STU relates to SEC, and SEC relates to MST.',
+        hint: 'Each table must relate to a table before it. MST relates to SEC, not to STU, so SEC has to come first.',
         starter: 'LIST STU MST SEC STU.LN MST.PD IF MST.PD = 2',
         solution: 'LIST STU SEC MST STU.LN MST.PD IF MST.PD = 2',
         required: ['STU.LN', 'MST.PD'],
@@ -401,7 +401,7 @@ export const EXERCISES: Exercise[] = [
             'The table codes are spelled wrong',
           ],
           answer: 0,
-          explain: 'Aeries checks the chain one step at a time. A table that does not relate to the one before it links to nothing, so the query runs and returns no data. The fix is the order: STU SEC MST.',
+          explain: 'Each table must relate to a table before it in the path. MST relates only to SEC, which comes after it, so MST links to nothing: the query runs and returns no data. The fix is the order: STU SEC MST.',
         },
       },
     ],

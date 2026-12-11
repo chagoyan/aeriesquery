@@ -87,9 +87,20 @@ describe('table chains', () => {
     expect(o.diagnostics.find((d) => d.kind === 'info')!.message).toMatch(/MST does not relate to STU/);
     expect(o.diagnostics.find((d) => d.kind === 'empty')!.message).toBe('Your query does not return any data!');
   });
-  it('SEC MST CRS TCH works even though TCH is not next to STU, and TCH straight after SEC does not', () => {
-    expect(run('LIST STU SEC TCH STU.LN TCH.TE').result!.rows.length).toBe(0);
-    expect(run('LIST STU SEC MST TCH STU.LN TCH.TE').result!.rows.length).toBeGreaterThan(0);
+  it('TCH links to the nearest earlier table it relates to: MST gives the class teacher, STU the student\'s teacher', () => {
+    const viaStu = run('LIST STU SEC TCH STU.CU TCH.TN');
+    expect(viaStu.result!.rows.length).toBeGreaterThan(0);
+    expect(viaStu.result!.rows.every((r) => r.cells[0] === r.cells[1])).toBe(true);
+    const viaMst = run('LIST STU SEC MST TCH MST.TN TCH.TN');
+    expect(viaMst.result!.rows.length).toBeGreaterThan(0);
+    expect(viaMst.result!.rows.every((r) => r.cells[0] === r.cells[1])).toBe(true);
+    const viaCrs = run('LIST STU SEC MST CRS TCH MST.TN TCH.TN');
+    expect(viaCrs.result!.rows.every((r) => r.cells[0] === r.cells[1])).toBe(true);
+  });
+  it('a table that relates to nothing before it still breaks the chain', () => {
+    const o = run('LIST STU GRD MST STU.LN MST.PD');
+    expect(o.result!.rows.length).toBe(0);
+    expect(o.diagnostics.find((d) => d.kind === 'info')!.message).toMatch(/MST does not relate to STU or GRD/);
   });
   it('tables in a chain need qualified fields', () => {
     const o = run('LIST STU SEC MST LN MST.PD');
@@ -132,7 +143,7 @@ describe('guidance for chains', () => {
     expect(a.text).toBe('LIST STU SEC ');
     const b = insertToken(a.text, a.text.length, 'table', 'MST');
     expect(b.text).toBe('LIST STU SEC MST ');
-    expect(insertToken(a.text, a.text.length, 'table', 'TCH').hint).toMatch(/TCH does not relate to SEC/);
+    expect(insertToken(a.text, a.text.length, 'table', 'CSE').hint).toMatch(/CSE does not relate to STU or SEC/);
     const c = insertToken(b.text, b.text.length, 'table', 'CRS');
     expect(c.text).toBe('LIST STU SEC MST CRS ');
     const f = insertToken(c.text, 6, 'field', 'STU.LN');

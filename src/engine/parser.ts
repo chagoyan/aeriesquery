@@ -1,5 +1,5 @@
 import type { Cond, DateFn, Diagnostic, DiagKind, FieldDef, FieldRef, MathNode, Op, Operand, Query, SortKey, TableCode } from './types';
-import { BASES, dateFnField, FIELDS_BY_TABLE, lookupField, NOT_SIMULATED_FIELDS, relatedAfter, SIMULATED_TABLES, TABLE_BY_CODE, usToIso } from './schema';
+import { BASES, dateFnField, FIELDS_BY_TABLE, linkIndex, lookupField, NOT_SIMULATED_FIELDS, relatedAfter, SIMULATED_TABLES, TABLE_BY_CODE, usToIso } from './schema';
 import { LAB_TODAY } from '../data/helpers';
 import { tokenize } from './tokenizer';
 import type { Token } from './tokenizer';
@@ -79,6 +79,11 @@ interface Ctx {
   multi: boolean;
 }
 
+/** "STU", "STU or TCH", "STU, SEC or MST". */
+function orList(items: string[]): string {
+  return items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
+}
+
 function resolveRef(tok: Token, idx: number, ctx: Ctx): FieldRef | Diagnostic {
   if (tok.quoted) {
     return diag('unknown-field', `${tok.text} is text in quotes, not a field code`, 'Field codes are written without quotes, like LN or GR.', idx);
@@ -109,7 +114,7 @@ function resolveRef(tok: Token, idx: number, ctx: Ctx): FieldRef | Diagnostic {
       return diag(
         'unsupported',
         `${tok.text}: ${tc} is not in this query's table path (${ctx.path.join(' ')})`,
-        `Add ${tc} to the table path first. Each table has to relate to the one before it.`,
+        `Add ${tc} to the table path first. Each table has to relate to a table before it in the path.`,
         idx,
       );
     }
@@ -293,15 +298,21 @@ export function parseQuery(text: string): ParseOutput {
   }
   const ctx: Ctx = { path: [base, ...tables], multi: tables.length > 0 };
   let broken: Query['broken'];
+  let brokenAt = -1;
   for (let i = 1; i < ctx.path.length && !broken; i++) {
-    if (!relatedAfter(ctx.path.slice(0, i)).includes(ctx.path[i])) broken = { from: ctx.path[i - 1], to: ctx.path[i] };
+    if (linkIndex(ctx.path, i) < 0) {
+      broken = { from: ctx.path[i - 1], to: ctx.path[i] };
+      brokenAt = i;
+    }
   }
   if (broken) {
+    const before = ctx.path.slice(0, brokenAt);
+    const canAdd = relatedAfter(before);
     diags.push(
       diag(
         'info',
-        `${broken.to} does not relate to ${broken.from}, so this chain returns no data`,
-        `In Aeries each table must relate to the one before it (STU SEC MST works; STU MST SEC does not). When the chain breaks the query runs and returns no data, not an error. After ${broken.from} you can use: ${relatedAfter(ctx.path.slice(0, ctx.path.indexOf(broken.to))).join(', ') || 'no further tables'}.`,
+        `${broken.to} does not relate to ${orList(before)}, so this chain returns no data`,
+        `In Aeries each table must relate to a table before it in the path (STU SEC MST works; STU MST SEC does not, because MST relates to SEC but not to STU). When the chain breaks the query runs and returns no data, not an error. After ${before.join(' ')} you can add: ${canAdd.join(', ') || 'no further tables'}.`,
         p - 1,
         'Simulator wording',
         'info',

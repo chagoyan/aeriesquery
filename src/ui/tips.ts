@@ -31,7 +31,7 @@ export const PANEL_TIPS: Record<string, Tip> = {
     exampleNote: 'Last names that contain SON',
   },
   tables: {
-    text: 'The table comes right after the command. A path can start at STU, MST, CRS or TCH. Related tables follow, and each must relate to the one before: STU SEC MST CRS TCH works, STU TCH gives each student\u2019s own teacher, MST CRS TCH lists sections, but STU MST SEC returns no data. The list shows only tables related to the last one you picked.',
+    text: 'The table comes right after the command. A path can start at STU, MST, CRS or TCH. Related tables follow, and each must relate to a table before it: STU SEC MST CRS TCH works (TCH relates to MST), STU TCH gives each student\u2019s own teacher, MST CRS TCH lists sections, but STU MST SEC returns no data (MST does not relate to STU). The list shows the tables you can add.',
     example: 'LIST STU SEC MST CRS TCH STU.LN MST.PD CRS.CO TCH.TE',
     exampleNote: 'Each student\u2019s classes with period, course title and teacher',
   },

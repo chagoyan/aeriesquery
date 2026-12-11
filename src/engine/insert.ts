@@ -70,10 +70,10 @@ export function insertToken(text: string, caret: number, kind: InsertKind, token
       if (token === up[1]) return hint(`${token} is the first table. Related tables follow it.`);
       const path = [up[1], ...up.slice(2, fieldsStart)] as TableCode[];
       if (path.includes(token as TableCode)) return hint(`${token} is already in the table path.`);
-      const last = path[path.length - 1];
       const after = relatedAfter(path);
       if (!after.includes(token as TableCode)) {
-        return hint(`${token} does not relate to ${last}. After ${last} you can add: ${after.join(', ') || 'nothing more'}.`);
+        const tables = path.length <= 1 ? path.join('') : `${path.slice(0, -1).join(', ')} or ${path[path.length - 1]}`;
+        return hint(`${token} does not relate to ${tables}. After ${path.join(' ')} you can add: ${after.join(', ') || 'nothing more'}.`);
       }
       const r = put(fieldsStart, token);
       return toks.length > fieldsStart && up[fieldsStart] !== 'BY' && up[fieldsStart] !== 'IF'

@@ -14,10 +14,10 @@ const rows = (o: RunOutput) => o.result!.rows.map((r) => r.cells);
 const active = (b: Bundle) => b.students.filter((s) => s.tg.trim() === '');
 
 describe('CON, TST and FLG', () => {
-  it('follow STU and nothing follows them', () => {
+  it('follow STU, and after them only the other tables related to STU can be added', () => {
     for (const t of ['CON', 'TST', 'FLG'] as const) {
       expect(relatedAfter(['STU']).includes(t)).toBe(true);
-      expect(relatedAfter(['STU', t])).toEqual([]);
+      expect(relatedAfter(['STU', t])).toEqual(relatedAfter(['STU']).filter((x) => x !== t));
     }
   });
   it('every active student has exactly one primary contact, and contacts are invented', () => {
@@ -71,10 +71,15 @@ describe('CON, TST and FLG', () => {
   it('FLG.TX is not a field: Aeries has no such field', () => {
     expect(run('LIST STU FLG STU.ID FLG.TX').ok).toBe(false);
   });
+  it('a table may relate to any earlier table: STU CON TST joins both to the student', () => {
+    const out = run('LIST STU CON TST STU.ID CON.EM TST.ID');
+    expect(out.result!.rows.length).toBeGreaterThan(0);
+    expect(out.diagnostics.some((d) => d.severity === 'info')).toBe(false);
+  });
   it('a chain that does not relate says so', () => {
-    const out = run('LIST STU CON TST STU.ID');
+    const out = run('LIST STU CON FAP STU.ID');
     expect(out.result!.rows.length).toBe(0);
-    expect(out.diagnostics.some((d) => d.severity === 'info')).toBe(true);
+    expect(out.diagnostics.find((d) => d.severity === 'info')!.message).toMatch(/FAP does not relate to STU or CON/);
   });
   it('exercise 16 solutions pass on practice and check data', () => {
     const ex = EXERCISES.find((e) => e.id === 16)!;
