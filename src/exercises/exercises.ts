@@ -520,25 +520,25 @@ export const EXERCISES: Exercise[] = [
     optional: true,
     unlockAfter: 8,
     intro:
-      'CSE holds special education records and FOF holds 504 plans. A record that has not ended has a blank exit date, so you test for it with = NULL. Put ? after a code field (CSE.DI?) to show its description instead of the code. In this lab CSE follows IDN (STU IDN CSE), as in the Aeries examples. All the students and records here are invented.',
-    example: { query: 'LIST STU FOF STU.NM FOF.MT? FOF.RD IF FOF.ED = NULL', note: 'Active 504 plans with the meeting type and next review.' },
+      'CSE holds special education records and FOF holds 504 plans. A record that has not ended has a blank end date: FOF.ED (Leave Date) for a 504 plan, CSE.XD (ExitDate) for special education. Test for a blank date with = NULL. Put ? after a code field (CSE.DI?) to show its description instead of the code. In this lab CSE follows IDN (STU IDN CSE), as in the Aeries examples. All the students and records here are invented.',
+    example: { query: 'LIST STU FOF STU.NM FOF.MT? FOF.RD IF FOF.ED = NULL', note: 'Active 504 plans with the Meeting Type and the Next Review Date.' },
     steps: [
       {
-        task: 'List the students with an active 504 plan: STU.NM, STU.GR, FOF.SD and FOF.RD. A plan is active when it has a start date and no exit date.',
+        task: 'List the students with an active 504 plan: STU.NM, STU.GR, FOF.SD (Effective Date) and FOF.RD (Next Review Date). A plan is active when it has an Effective Date and no Leave Date (FOF.ED).',
         hint: 'IF FOF.SD # NULL AND FOF.ED = NULL',
         solution: 'LIST STU FOF STU.NM STU.GR FOF.SD FOF.RD IF FOF.SD # NULL AND FOF.ED = NULL',
         required: ['STU.NM', 'STU.GR', 'FOF.SD', 'FOF.RD'],
         ordered: false,
       },
       {
-        task: 'List the students with an active IEP: STU.NM, CSE.DI? (the disability description) and CSE.ED. An IEP is active when CSE.DI is above 0 and CSE.XD is NULL.',
+        task: 'List the students with an active IEP: STU.NM, CSE.DI? (the disability description) and CSE.ED (EntryDate). An IEP is active when CSE.DI is above 0 and CSE.XD (ExitDate) is NULL.',
         hint: 'The path is STU IDN CSE. Put ? right after CSE.DI with no space.',
         solution: 'LIST STU IDN CSE STU.NM CSE.DI? CSE.ED IF CSE.DI > 0 AND CSE.XD = NULL',
         required: ['STU.NM', 'CSE.DI?', 'CSE.ED'],
         ordered: false,
       },
       {
-        task: 'List the accommodations for active 504 plans: STU.NM, FAP.CD? and FAP.AC. Plans with no exit date are active.',
+        task: 'List the accommodations for active 504 plans: STU.NM, FAP.CD? and FAP.AC. Plans with no Leave Date (FOF.ED = NULL) are active.',
         hint: 'The path is STU FOF FAP. One row is one accommodation.',
         solution: 'LIST STU FOF FAP STU.NM FAP.CD? FAP.AC IF FOF.ED = NULL',
         required: ['STU.NM', 'FAP.CD?', 'FAP.AC'],
@@ -571,7 +571,7 @@ export const EXERCISES: Exercise[] = [
     unlockAfter: 8,
     intro:
       'Three more tables follow STU. CON holds the parents and guardians (email, phones, primary contact). TST holds test records: the Summative ELPAC has TST.ID = ELPAC, the overall record is TST.PT = 0, and the level 1 to 4 is TST.PL. FLG is the Red Flag Table: FLG.TC names the table a flag is on, and MED is a medical alert. For a Y/N column, list the students who have a record; everyone not listed is N. The practice data has no health details, only that a flag exists. All names, emails and phone numbers are invented.',
-    example: { query: 'LIST STU CON STU.NM CON.EM CON.CP IF CON.PC = Y', note: 'The primary contact for every student, with email and mobile phone.' },
+    example: { query: 'LIST STU CON STU.NM CON.EM CON.CP IF CON.PC = Y', note: 'The primary contact for every student, with E-Mail and Cell Phone.' },
     steps: [
       {
         task: 'List the primary contact for each student: STU.ID, STU.SEM, CON.EM, CON.CP and CON.TL. A primary contact has CON.PC = Y.',
