@@ -332,9 +332,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await page.locator('[data-panel="fields"] .row', { hasText: 'Last Name' }).first().click();
   await page.locator('[data-panel="fields"] .row', { hasText: 'Grade' }).first().click();
   await page.locator('[data-panel="fields"] .row', { hasText: 'Period' }).first().click();
-  await page.locator('[data-panel="fields"] .row', { hasText: 'Mark, marking period 1' }).first().click();
+  await page.locator('[data-panel="fields"] .row', { hasText: 'Mark1' }).first().click();
   await chip('filter', 'IF').click();
-  await page.locator('[data-panel="fields"] .row', { hasText: 'Mark, marking period 1' }).first().click();
+  await page.locator('[data-panel="fields"] .row', { hasText: 'Mark1' }).first().click();
   await chip('comparison', '=').click();
   await box.press('End');
   await page.keyboard.type('F');

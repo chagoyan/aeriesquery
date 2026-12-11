@@ -34,11 +34,11 @@ export interface GradeRec {
   sc: string;
   sn: number;
   pd: number; // Period 1 to 7; 8 holds only after-school athletics sections
-  cn: string; // Course number
-  se: number; // Section
-  tn: number; // Teacher number (0 = placeholder teacher)
-  m1: string; // Mark, marking period 1
-  m2: string; // Mark, marking period 2
+  cn: string; // Course# (GRD.CN)
+  se: number; // Section# (GRD.SE)
+  tn: number; // Teacher# (GRD.TN; 0 = placeholder teacher)
+  m1: string; // Mark1, the mark for marking period 1
+  m2: string; // Mark2, the mark for marking period 2
 }
 
 /** One attendance record: a student's all-day code on one date. */
@@ -114,11 +114,11 @@ export interface ConRec {
 export interface TstRec {
   sc: string;
   sn: number;
-  id: string; // Test ID, such as ELPAC
+  id: string; // TESTID, such as ELPAC
   pt: number; // Part, 0 = overall
-  pl: number; // Performance level
-  ss: number; // Scale score
-  td: string; // Test date, ISO
+  pl: number; // PerformLvl
+  ss: number; // S/S, the scale score
+  td: string; // Date Taken, ISO
 }
 
 /** One medical alert flag (FLG). Only the fact that a flag exists is modeled; the practice data holds no health details. */
@@ -165,17 +165,17 @@ export interface CrsRec {
 
 /**
  * One teacher (TCH). All values are invented. A teacher is identified by school code plus teacher number, so teacher 21
- * at school 100 and teacher 21 at school 200 are different people (Simulator-assumed key: Aeries documents TCH.TN
- * linking to STU.CU but the articles read do not list TCH's key fields).
+ * at school 100 and teacher 21 at school 200 are different people (TCH's key fields are SC and TN in the user's
+ * Aeries Db Defs print for TCH, 12/11/2026).
  */
 export interface TchRec {
   sc: string; // School
   tn: number;
   te: string; // Display name
-  tf: string; // First name
-  tln: string; // Last name
+  tf: string; // First Name
+  tln: string; // Tchr Last Name
   em: string; // Email (invented, .invalid domain)
-  id: number; // Staff ID
+  id: number; // ID Number (links to STF.ID)
   rm: string; // Room
 }
 

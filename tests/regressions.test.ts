@@ -463,7 +463,7 @@ describe('Beginning Query examples', () => {
     expect(errorOf('LIST STU ID FN LN NS NG NT').message).toBe('NS is an Aeries field that this lab does not simulate');
     expect(errorOf('LIST STU GRD STU.NT GRD.M1').message).toBe('STU.NT is an Aeries field that this lab does not simulate');
     const tt = errorOf('LIST TCH TN ID TE TT EM RM');
-    expect([tt.message, tt.detail]).toEqual(['TT is an Aeries field that this lab does not simulate', 'TT appears in the Aeries Beginning Query examples. The Fields panel lists the TCH fields this lab has.']);
+    expect([tt.message, tt.detail]).toEqual(['TT is an Aeries field that this lab does not simulate', 'TT (Title) appears in the Aeries Beginning Query examples. The Fields panel lists the TCH fields this lab has.']);
     expect(errorOf('LIST CRS CN CO NA S1 DE LO HI E1').message).toBe('NA is an Aeries field that this lab does not simulate');
     // A code that is not a real field is still treated as a typo.
     expect(errorOf('LIST STU ID XX1').message).toBe('XX1 is not a field code in STU');

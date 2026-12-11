@@ -56,15 +56,16 @@ export const LIST_STU_FIELDS: FieldDef[] = [...STU_FIELDS, ...STU_EXTRA_FIELDS];
 
 export const FIELD_BY_CODE: Record<string, FieldDef> = Object.fromEntries(STU_FIELDS.map((f) => [f.code, f]));
 
-// GRD and ATT fields. The codes come from Aeries-hosted example queries (Sample Queries/Query Banks,
-// Grade Reporting and Attendance Queries); the meanings and types are Simulator-assumed.
+// GRD fields: codes, descriptions and types are from the user's Aeries Db Defs print for GRD (Grade Reporting Data,
+// 12/11/2026). The mark list and every value are invented. ATT codes come from Aeries-hosted example queries
+// (Attendance Queries); ATT meanings and types are Simulator-assumed.
 export const GRD_FIELDS: FieldDef[] = [
-  { table: 'GRD', code: 'PD', description: 'Period', type: 'number', example: '3', source: 'Aeries-hosted', typeNote: 'Number, 1 to 8 (8 = after-school athletics only)', get: (r: Row) => r.g!.pd },
-  { table: 'GRD', code: 'CN', description: 'Course number', type: 'text', example: '2410', source: 'Aeries-hosted', typeNote: 'Text, invented course numbers', get: (r: Row) => r.g!.cn },
-  { table: 'GRD', code: 'TN', description: 'Teacher number', type: 'number', example: '14', source: 'Aeries-hosted', typeNote: 'Number; 0 is a placeholder teacher', get: (r: Row) => r.g!.tn },
-  { table: 'GRD', code: 'SE', description: 'Section', type: 'number', example: '2', source: 'Aeries-hosted', typeNote: 'Number', get: (r: Row) => r.g!.se },
-  { table: 'GRD', code: 'M1', description: 'Mark, marking period 1', type: 'text', example: 'B+', source: 'Aeries-hosted', typeNote: 'Text mark (A, A-, B+, ... D, F, I). Marking-period field', get: (r: Row) => r.g!.m1 },
-  { table: 'GRD', code: 'M2', description: 'Mark, marking period 2', type: 'text', example: 'A-', source: 'Aeries-hosted', typeNote: 'Text mark. Marking-period field', get: (r: Row) => r.g!.m2 },
+  { table: 'GRD', code: 'PD', description: 'Period', type: 'number', example: '3', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here (8 = after-school athletics only)', get: (r: Row) => r.g!.pd },
+  { table: 'GRD', code: 'CN', description: 'Course#', type: 'text', example: '2410', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN. Invented course numbers', get: (r: Row) => r.g!.cn },
+  { table: 'GRD', code: 'TN', description: 'Teacher#', type: 'number', example: '14', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the class\'s school. 0 is a placeholder teacher', get: (r: Row) => r.g!.tn },
+  { table: 'GRD', code: 'SE', description: 'Section#', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.g!.se },
+  { table: 'GRD', code: 'M1', description: 'Mark1', type: 'text', example: 'B+', source: 'Official', typeNote: 'Text, up to 3 characters (nvarchar). Mark for marking period 1 (A, A-, B+, ... D, F, I; the list is invented)', get: (r: Row) => r.g!.m1 },
+  { table: 'GRD', code: 'M2', description: 'Mark2', type: 'text', example: 'A-', source: 'Official', typeNote: 'Text, up to 3 characters (nvarchar). Mark for marking period 2', get: (r: Row) => r.g!.m2 },
 ];
 
 export const ATT_FIELDS: FieldDef[] = [
@@ -72,39 +73,39 @@ export const ATT_FIELDS: FieldDef[] = [
   { table: 'ATT', code: 'AL', description: 'All-day attendance code', type: 'text', example: 'U', source: 'Official', typeNote: 'Text code from the ABS list. Period codes A0 to A9 are not simulated', get: (r: Row) => r.a!.al, describe: (v) => ABS_CODES.find((c) => c.code === String(v))?.description ?? '' },
 ];
 
-// SEC, MST, CRS and TCH. Codes come from Aeries support articles (the Table Relations article, the OneRoster
-// field mapping and example queries); descriptions and types are Simulator-assumed. MST.SM values F, S and Y are
-// guessed from Aeries sample queries and results. Data types were not documented.
+// SEC, MST, CRS and TCH. Codes, descriptions and types are from the user's Aeries Db Defs prints for each table
+// (12/11/2026). School codes are smallint in Aeries; the lab keeps them as text, as it does STU.SC. MST.SM values
+// F, S and Y are guessed from Aeries sample queries and results. Every value is invented.
 export const SEC_FIELDS: FieldDef[] = [
-  { table: 'SEC', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Aeries-hosted', typeNote: 'Text', get: (r: Row) => r.sec!.sc },
-  { table: 'SEC', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Aeries-hosted', typeNote: 'Number; links to STU.SN', get: (r: Row) => r.sec!.sn },
-  { table: 'SEC', code: 'SE', description: 'Section', type: 'number', example: '12', source: 'Aeries-hosted', typeNote: 'Number; links to MST.SE', get: (r: Row) => r.sec!.se },
+  { table: 'SEC', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here. Links to STU.SC and MST.SC', get: (r: Row) => r.sec!.sc },
+  { table: 'SEC', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int); links to STU.SN', get: (r: Row) => r.sec!.sn },
+  { table: 'SEC', code: 'SE', description: 'Section#', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.sec!.se },
 ];
 
 export const MST_FIELDS: FieldDef[] = [
-  { table: 'MST', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Aeries-hosted', typeNote: 'Text', get: (r: Row) => r.m!.sc },
-  { table: 'MST', code: 'SE', description: 'Section', type: 'number', example: '12', source: 'Aeries-hosted', typeNote: 'Number; unique within a school', get: (r: Row) => r.m!.se },
-  { table: 'MST', code: 'CN', description: 'Course number', type: 'text', example: '2210', source: 'Aeries-hosted', typeNote: 'Text; links to CRS.CN', get: (r: Row) => r.m!.cn },
-  { table: 'MST', code: 'TN', description: 'Teacher number', type: 'number', example: '31', source: 'Aeries-hosted', typeNote: 'Number; links to TCH.TN', get: (r: Row) => r.m!.tn },
-  { table: 'MST', code: 'PD', description: 'Period', type: 'number', example: '2', source: 'Aeries-hosted', typeNote: 'Number, 1 to 8', get: (r: Row) => r.m!.pd },
-  { table: 'MST', code: 'SM', description: 'Semester/term', type: 'text', example: 'Y', source: 'Aeries-hosted', typeNote: 'Text: Y (year), F (fall) or S (spring). Aeries queries use F for the fall term; Y and S are from a sample result. Which course gets which value is invented', get: (r: Row) => r.m!.sm },
-  { table: 'MST', code: 'RM', description: 'Room', type: 'text', example: '104', source: 'Aeries-hosted', typeNote: 'Text, invented rooms', get: (r: Row) => r.m!.rm },
+  { table: 'MST', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here', get: (r: Row) => r.m!.sc },
+  { table: 'MST', code: 'SE', description: 'Section#', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); school plus section identifies a section', get: (r: Row) => r.m!.se },
+  { table: 'MST', code: 'CN', description: 'Course#', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN', get: (r: Row) => r.m!.cn },
+  { table: 'MST', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the same school', get: (r: Row) => r.m!.tn },
+  { table: 'MST', code: 'PD', description: 'Period', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here', get: (r: Row) => r.m!.pd },
+  { table: 'MST', code: 'SM', description: 'Semester', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character: Y (year), F (fall) or S (spring). The values are Simulator-assumed: Aeries queries use F for the fall term, and Y and S are from a sample result. Which course gets which value is invented', get: (r: Row) => r.m!.sm },
+  { table: 'MST', code: 'RM', description: 'Room#', type: 'text', example: '104', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.m!.rm },
 ];
 
 export const CRS_FIELDS: FieldDef[] = [
-  { table: 'CRS', code: 'CN', description: 'Course number', type: 'text', example: '2210', source: 'Aeries-hosted', typeNote: 'Text', get: (r: Row) => r.c!.cn },
-  { table: 'CRS', code: 'CO', description: 'Course title', type: 'text', example: 'Algebra 1', source: 'Aeries-hosted', typeNote: 'Text. Aeries shows CRS.CO under the heading "Course title"', get: (r: Row) => r.c!.co },
+  { table: 'CRS', code: 'CN', description: 'Course ID', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented course numbers', get: (r: Row) => r.c!.cn },
+  { table: 'CRS', code: 'CO', description: 'Course title', type: 'text', example: 'Algebra 1', source: 'Official', typeNote: 'Text, up to 30 characters (nvarchar)', get: (r: Row) => r.c!.co },
 ];
 
 export const TCH_FIELDS: FieldDef[] = [
-  { table: 'TCH', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Assumed', typeNote: 'Text. School code plus teacher number identifies a teacher, so school 100 and school 200 can both have a teacher 21 (Simulator-assumed key)', get: (r: Row) => r.t!.sc },
-  { table: 'TCH', code: 'TN', description: 'Teacher number', type: 'number', example: '31', source: 'Aeries-hosted', typeNote: 'Number', get: (r: Row) => r.t!.tn },
-  { table: 'TCH', code: 'TE', description: 'Teacher name', type: 'text', example: 'Ms. Elm', source: 'Aeries-hosted', typeNote: 'Text, display name', get: (r: Row) => r.t!.te },
-  { table: 'TCH', code: 'TF', description: 'First name', type: 'text', example: 'Elena', source: 'Aeries-hosted', typeNote: 'Text, invented', get: (r: Row) => r.t!.tf },
-  { table: 'TCH', code: 'TLN', description: 'Last name', type: 'text', example: 'Elm', source: 'Aeries-hosted', typeNote: 'Text, invented', get: (r: Row) => r.t!.tln },
-  { table: 'TCH', code: 'EM', description: 'Email', type: 'text', example: 'elm@practice.invalid', source: 'Aeries-hosted', typeNote: 'Text; every address is invented and uses the .invalid domain', get: (r: Row) => r.t!.em },
-  { table: 'TCH', code: 'ID', description: 'Staff ID', type: 'number', example: '9031', source: 'Aeries-hosted', typeNote: 'Number, invented', get: (r: Row) => r.t!.id },
-  { table: 'TCH', code: 'RM', description: 'Room', type: 'text', example: '104', source: 'Aeries-hosted', typeNote: 'Text, invented rooms', get: (r: Row) => r.t!.rm },
+  { table: 'TCH', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here. School plus teacher number identifies a teacher, so school 100 and school 200 can both have a teacher 21', get: (r: Row) => r.t!.sc },
+  { table: 'TCH', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint)', get: (r: Row) => r.t!.tn },
+  { table: 'TCH', code: 'TE', description: 'Teacher name', type: 'text', example: 'Ms. Elm', source: 'Official', typeNote: 'Text, up to 30 characters (nvarchar); the display name', get: (r: Row) => r.t!.te },
+  { table: 'TCH', code: 'TF', description: 'First Name', type: 'text', example: 'Elena', source: 'Official', typeNote: 'Text, up to 20 characters (nvarchar). Invented', get: (r: Row) => r.t!.tf },
+  { table: 'TCH', code: 'TLN', description: 'Tchr Last Name', type: 'text', example: 'Elm', source: 'Official', typeNote: 'Text, up to 50 characters (varchar). Invented', get: (r: Row) => r.t!.tln },
+  { table: 'TCH', code: 'EM', description: 'Email', type: 'text', example: 'elm@practice.invalid', source: 'Official', typeNote: 'Text, up to 255 characters (varchar); every address is invented and uses the .invalid domain', get: (r: Row) => r.t!.em },
+  { table: 'TCH', code: 'ID', description: 'ID Number', type: 'number', example: '9031', source: 'Official', typeNote: 'Number (int); links to the staff record (STF.ID). Invented', get: (r: Row) => r.t!.id },
+  { table: 'TCH', code: 'RM', description: 'Room', type: 'text', example: '104', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.t!.rm },
 ];
 
 // AHS, IDN, CSE, FOF, FAP. Codes come from the field lists Manuel supplied and from Aeries example queries (Attendance,
@@ -155,11 +156,11 @@ export const CON_FIELDS: FieldDef[] = [
 ];
 
 export const TST_FIELDS: FieldDef[] = [
-  { table: 'TST', code: 'ID', description: 'Test ID', type: 'text', example: 'ELPAC', source: 'Aeries-hosted', typeNote: 'Text; ELPAC for the Summative ELPAC. The lab also has CAASPP records', get: (r: Row) => r.ts!.id },
-  { table: 'TST', code: 'PT', description: 'Test part', type: 'number', example: '0', source: 'Aeries-hosted', typeNote: 'Number; 0 is the overall record, 3 to 6 are the ELPAC parts', get: (r: Row) => r.ts!.pt },
-  { table: 'TST', code: 'PL', description: 'Performance level', type: 'number', example: '3', source: 'Aeries-hosted', typeNote: 'Number; ELPAC overall level 1 to 4', get: (r: Row) => r.ts!.pl },
-  { table: 'TST', code: 'SS', description: 'Scale score', type: 'number', example: '1520', source: 'Aeries-hosted', typeNote: 'Number (invented values)', get: (r: Row) => r.ts!.ss },
-  { table: 'TST', code: 'TD', description: 'Test date', type: 'date', example: '04/10/2026', source: 'Aeries-hosted', typeNote: 'Date (code Simulator-assumed)', get: (r: Row) => r.ts!.td },
+  { table: 'TST', code: 'ID', description: 'TESTID', type: 'text', example: 'ELPAC', source: 'Official', typeNote: 'Text, up to 8 characters (varchar); ELPAC for the Summative ELPAC. The lab also has CAASPP records', get: (r: Row) => r.ts!.id },
+  { table: 'TST', code: 'PT', description: 'Part', type: 'number', example: '0', source: 'Official', typeNote: 'Number (smallint); 0 is the overall record, 3 to 6 are the ELPAC parts', get: (r: Row) => r.ts!.pt },
+  { table: 'TST', code: 'PL', description: 'PerformLvl', type: 'number', example: '3', source: 'Official', typeNote: 'Number (money, so it can hold decimals); ELPAC overall level 1 to 4', get: (r: Row) => r.ts!.pl },
+  { table: 'TST', code: 'SS', description: 'S/S', type: 'number', example: '1520', source: 'Official', typeNote: 'Number (smallint): the scale score. Invented values', get: (r: Row) => r.ts!.ss },
+  { table: 'TST', code: 'TD', description: 'Date Taken', type: 'date', example: '04/10/2026', source: 'Official', typeNote: 'Date (datetime)', get: (r: Row) => r.ts!.td },
 ];
 
 export const FLG_FIELDS: FieldDef[] = [
@@ -222,14 +223,14 @@ export const TABLES: TableDef[] = [
   { code: 'SEC', description: 'Student Classes', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Student schedule: links a student to a master schedule section' },
   { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Sections: period, course, teacher, term. Reached through SEC' },
   { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Course titles. Follows MST or GRD' },
-  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
+  { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
   { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH' },
   { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
   { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records. Follows IDN' },
   { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU' },
   { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan (linked by a plan number internal to this lab, Simulator-assumed)' },
   { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU' },
-  { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU' },
+  { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
   { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU. Whether a flag is the right health Y/N is a guess' },
   // Real tables from the Beginning Query examples (LIST COL ..., LIST LOC ... and so on). They are listed so that naming
   // one says "not simulated" instead of "Invalid table code". Their descriptions paraphrase those examples, not the
@@ -246,7 +247,7 @@ export const TABLES: TableDef[] = [
  * Which tables can follow which. In Aeries the picker lists only tables related to the LAST table chosen, and a
  * chain that breaks returns "Your query does not return any data!" (Aeries Table Relations article: STU SEC MST CRS TCH
  * works, STU MST SEC CRS TCH does not). STU to SEC/ATT/GRD, SEC to MST, and MST to CRS/TCH are documented; GRD to CRS/TCH
- * and CRS to TCH are Simulator-assumed from Aeries grade queries.
+ * are confirmed by the user's Db Defs prints (12/11/2026); CRS to TCH comes from Aeries grade queries.
  */
 export const RELATED: Record<TableCode, TableCode[]> = {
   STU: ['ATT', 'GRD', 'SEC', 'TCH', 'AHS', 'IDN', 'FOF', 'CON', 'TST', 'FLG'],
@@ -288,8 +289,8 @@ export const SIMULATED_TABLES = TABLES.filter((t) => t.simulated).map((t) => t.c
  */
 export const NOT_SIMULATED_FIELDS: Partial<Record<TableCode, Record<string, string>>> = {
   STU: { RC1: 'Race1', ETH: 'EthCd', NS: 'next school', NG: 'next grade', NT: 'next teacher' },
-  TCH: { TT: '' },
-  CRS: { NA: '', S1: '', DE: '', LO: '', HI: '', E1: '' },
+  TCH: { TT: 'Title' },
+  CRS: { NA: 'NonAcademic/Honors', S1: 'Subject area 1', DE: 'Long Description', LO: 'Low grade', HI: 'High grade', E1: 'CSU Req' },
 };
 
 export const TABLE_BY_CODE: Record<string, TableDef> = Object.fromEntries(TABLES.map((t) => [t.code, t]));

@@ -279,16 +279,18 @@ const NO_STUDENT: Student = { sc: '', sn: 0, id: 0, ln: '', fn: '', mn: '', sx: 
 /**
  * Builds the rows a query works on, one table at a time down the path. A related table joins each row to the
  * records that share the same school code AND student number (STU to GRD, ATT and SEC), so a student number that two
- * schools both use never matches across schools (Simulator-assumed key). SEC reaches MST through the section (SE),
- * MST reaches CRS through the course (CN) and TCH through the teacher (TN). GRD carries its own CN and TN, so CRS and
- * TCH can follow it. A row with no matching record is dropped, so a student with no related records gives no rows.
+ * schools both use never matches across schools (the user's Db Defs prints confirm SC, SN for SEC and GRD; the other
+ * tables follow them, Simulator-assumed). TST links on Student ID in Aeries (TST.PID = STU.ID); every Student ID here
+ * belongs to one student, so school plus student number gives the same rows. SEC reaches MST through the school and
+ * section (SC, SE), MST reaches CRS through the course (CN) and TCH through the school and teacher (SC, TN). GRD
+ * carries its own CN and TN, so CRS and TCH can follow it. A row with no matching record is dropped, so a student with no related records gives no rows.
  * The Include Inactive box limits the STU side only (Simulator-assumed).
  */
 function buildRows(q: Query, opts: RunOptions): Row[] {
   const key = (sc: string, sn: number) => `${sc}\u0001${sn}`;
   const mstBy = new Map<string, MstRec>((opts.mst ?? []).map((m) => [`${m.sc}\u0001${m.se}`, m]));
   const crsBy = new Map((opts.crs ?? []).map((c) => [c.cn, c]));
-  // A teacher is school code plus teacher number (Simulator-assumed key), so every TCH lookup carries the school.
+  // A teacher is school code plus teacher number (TCH's key in Db Defs), so every TCH lookup carries the school.
   const tchBy = new Map((opts.tch ?? []).map((t) => [`${t.sc}\u0001${t.tn}`, t]));
   const mstOf = (sec: SecRec) => mstBy.get(`${sec.sc}\u0001${sec.se}`);
   const mstSorted = [...(opts.mst ?? [])].sort((a, b) => cmpText(a.sc, b.sc) || a.pd - b.pd || a.se - b.se);
