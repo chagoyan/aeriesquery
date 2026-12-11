@@ -4,6 +4,9 @@ import { LAB_TODAY } from '../data/helpers';
 import { tokenize } from './tokenizer';
 import type { Token } from './tokenizer';
 
+/** Deepest ( ) nesting the parser accepts, so a pathological query gives an error instead of a stack overflow. */
+const MAX_NESTING = 100;
+
 const OPS = new Set<string>(['=', '#', '<', '>', '>=', '<=', ':', ';']);
 const DATE_FNS: DateFn[] = ['DAY', 'MONTH', 'YEAR', 'YEARS'];
 
@@ -125,7 +128,7 @@ function resolveRef(tok: Token, idx: number, ctx: Ctx): FieldRef | Diagnostic {
     const tryText = owners.length > 0 ? `Try ${owners.map((o) => `${o}.${t}`).join(' or ')}.` : 'Check the Fields panel for the codes this lab simulates.';
     return diag(
       'unqualified-field',
-      `${tok.text} needs its table in front: write STU.field or ${ctx.path[1]}.field`,
+      `${tok.text} needs its table in front, like ${ctx.path[0]}.${t}`,
       `Aeries documents table-qualified fields (like STU.LN) for queries over more than one table. This lab requires them everywhere in such a query: the field list, BY and IF. ${tryText}`,
       idx,
     );
@@ -351,13 +354,17 @@ export function parseQuery(text: string): ParseOutput {
     let k = 0;
     const err = (message: string, detail?: string): Diagnostic => diag('syntax', message, detail, inner[Math.min(k, inner.length - 1)].idx);
     const isOp = (x: Token | undefined, ops: string): boolean => !!x && !x.quoted && x.text.length === 1 && ops.includes(x.text);
+    let depth = 0;
     const factor = (): MathNode | Diagnostic => {
       const tk0 = inner[k]?.tok;
       if (!tk0) return err('The math expression ends too early', 'A number or a field has to follow each + - * /.');
       if (isOp(tk0, '(')) {
+        if (depth >= MAX_NESTING) return err('Too many parentheses inside one another', `Use at most ${MAX_NESTING} levels of ( ).`);
         label.push('(');
         k++;
+        depth++;
         const e = expr();
+        depth--;
         if ('severity' in e) return e;
         if (!isOp(inner[k]?.tok, ')')) return err('A closing parenthesis ) is missing inside the math');
         label.push(')');
@@ -562,7 +569,7 @@ export function parseQuery(text: string): ParseOutput {
       }
       p++;
       if (right.kind === 'literal' && !right.blank && op !== ':' && op !== ';') {
-        if (ref.field.type === 'number' && (right.text.trim() === '' || Number.isNaN(Number(right.text)))) {
+        if (ref.field.type === 'number' && !/^-?\d+(\.\d+)?$/.test(right.text.trim())) {
           return bad(diag('bad-value', `${ref.field.code} is a number field, but "${right.text}" is not a number`, 'Compare it with a number, like GR = 12.', p - 1));
         }
         if (ref.field.type === 'date' && usToIso(right.text) === null) {
@@ -572,12 +579,16 @@ export function parseQuery(text: string): ParseOutput {
       return { type: 'cmp', left: (ref as { field: FieldDef }).field, op, right };
     };
 
+    let depth = 0;
     const parsePrimary = (): Cond | null => {
       const tok = tokens[p];
       if (!tok) return bad(diag('missing-value', 'The condition ends too early', 'Add a field, a comparison and a value.'));
       if (!tok.quoted && tok.text === '(') {
+        if (depth >= MAX_NESTING) return bad(diag('syntax', 'Too many parentheses inside one another', `Use at most ${MAX_NESTING} levels of ( ).`, p));
         p++;
+        depth++;
         const inner = parseOr();
+        depth--;
         if (!inner) return null;
         if (!tokens[p] || tokens[p].text !== ')') {
           return bad(diag('syntax', 'A closing parenthesis ) is missing', 'Every ( needs a matching ).', tokens[p] ? p : undefined));

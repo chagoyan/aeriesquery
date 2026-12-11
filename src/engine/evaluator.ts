@@ -1,5 +1,6 @@
 import type {
   Cond,
+  Diagnostic,
   FieldDef,
   FapRec,
   FieldRef,
@@ -128,6 +129,8 @@ function compareOperands(left: FieldDef, op: string, s: Row, right: Operand): bo
   } else if (left.type === 'date' && sameKind) {
     a = String(lv);
     b = rField ? String(rv) : (usToIso(String(rv)) ?? '');
+    // A date never entered (NULL) matches no comparison with a date, as in SQL: only = NULL and # NULL find it.
+    if (a === '' || b === '') return false;
   } else {
     a = lower(disp(left, lv));
     b = blank ? '' : lower(rField ? disp(rField, rv) : String(rv));
@@ -181,7 +184,9 @@ function cellFor(ref: FieldRef, s: Row, today: string): { text: string; key: str
     const text = ref.special === 'NM' ? `${s.s.ln}, ${s.s.fn}` : s.s.mn.slice(0, 1).toUpperCase();
     return { text, key: lower(text) };
   }
-  const iso = String(ref.field.get(s));
+  const iso = String(ref.field.get(s) ?? '');
+  // A date never entered shows a blank date part; it sorts, compares and totals as 0 (dateFnField).
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return { text: '', key: 0 };
   const [y, m, d] = iso.split('-').map(Number);
   let n: number;
   switch (ref.fn) {
@@ -253,7 +258,10 @@ function STU_FIELDS_OF(t: TableCode): FieldDef[] {
   return FIELDS_BY_TABLE[t];
 }
 
-/** What one row means, decided by the first related table (the "many" side of the path). */
+/**
+ * What one row means. On an STU path it is decided by the table that repeats per student (see manyTables); TCH, IDN and
+ * AHS give one row per student, and MST, CRS and TCH after a class give one row per class, so they never decide it.
+ */
 const GRAIN: Record<string, { noun: JoinInfo['noun']; grain: string }> = {
   GRD: { noun: 'grade', grain: 'one row per grade record (one class for one student)' },
   ATT: { noun: 'attendance', grain: 'one row per attendance record (one student on one date)' },
@@ -261,13 +269,28 @@ const GRAIN: Record<string, { noun: JoinInfo['noun']; grain: string }> = {
   TCH: { noun: 'student', grain: 'one row per student (with that student\'s teacher)' },
   AHS: { noun: 'student', grain: 'one row per student (their attendance history for the year)' },
   IDN: { noun: 'student', grain: 'one row per student' },
-  FOF: { noun: 'student', grain: 'one row per 504 plan' },
+  FOF: { noun: 'plan', grain: 'one row per 504 plan (one plan for one student)' },
   FAP: { noun: 'accommodation', grain: 'one row per accommodation (one for one student)' },
   CON: { noun: 'contact', grain: 'one row per contact (one parent or guardian of one student)' },
   TST: { noun: 'test', grain: 'one row per test record (one student, one test part)' },
-  FLG: { noun: 'student', grain: 'one row per medical alert flag' },
-  CSE: { noun: 'student', grain: 'one row per special education record' },
+  FLG: { noun: 'flag', grain: 'one row per red flag (one flagged table for one student)' },
+  CSE: { noun: 'special education', grain: 'one row per special education record' },
 };
+/** Tables that can give a student more than one row. FAP repeats within its FOF plan, so it replaces FOF. */
+const MANY: TableCode[] = ['GRD', 'ATT', 'SEC', 'FOF', 'FAP', 'CON', 'TST', 'FLG', 'CSE'];
+function manyTables(tables: TableCode[]): TableCode[] {
+  const m = tables.filter((t) => MANY.includes(t));
+  return m.includes('FAP') ? m.filter((t) => t !== 'FOF') : m;
+}
+function stuGrain(tables: TableCode[]): { noun: JoinInfo['noun']; grain: string } {
+  const many = manyTables(tables);
+  if (many.length === 1) return GRAIN[many[0]];
+  if (many.length > 1) {
+    return { noun: 'combined', grain: `one row per combination of ${many.join(' and ')} records of the same student` };
+  }
+  return GRAIN[tables.includes('AHS') ? 'AHS' : tables.includes('TCH') ? 'TCH' : 'IDN'];
+}
+
 const BASE_GRAIN: Record<string, { noun: JoinInfo['noun']; grain: string }> = {
   MST: { noun: 'section', grain: 'one row per section' },
   CRS: { noun: 'course', grain: 'one row per course' },
@@ -419,7 +442,7 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
   const gr =
     q.table !== 'STU'
       ? (q.tables.includes('MST') && q.table !== 'MST' ? BASE_GRAIN.MST : BASE_GRAIN[q.table])
-      : (GRAIN[q.tables.includes('FAP') ? 'FAP' : q.tables[0]] ?? GRAIN.SEC);
+      : stuGrain(q.tables);
   const join: JoinInfo | undefined =
     q.tables.length > 0 || q.table !== 'STU'
       ? {
@@ -488,6 +511,37 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
 }
 
 /** Parse, validate and run a query. Typed and clicked queries both come through here. */
+/**
+ * Notes on valid paths whose rows are easy to misread: two tables that each repeat per student pair every record of one
+ * with every record of the other, and TCH placed before MST or GRD links to STU (the student's own teacher).
+ */
+function pathNotes(q: Query): Diagnostic[] {
+  if (q.table !== 'STU') return [];
+  const path = [q.table, ...q.tables];
+  const out: Diagnostic[] = [];
+  const many = manyTables(q.tables);
+  if (many.length > 1) {
+    out.push({
+      kind: 'info',
+      severity: 'info',
+      wording: 'Simulator wording',
+      message: `${many.join(' and ')} each repeat per student, so every ${many[0]} record is paired with every ${many[1]} record of the same student`,
+      detail: 'Each row is one combination, so the same grade, class or record appears several times. To see each record once, query the tables separately.',
+    });
+  }
+  const ti = path.indexOf('TCH');
+  if (ti > 0 && path[linkIndex(path, ti)] === 'STU' && path.slice(ti + 1).some((t) => t === 'MST' || t === 'GRD')) {
+    out.push({
+      kind: 'info',
+      severity: 'info',
+      wording: 'Simulator wording',
+      message: 'TCH comes before MST or GRD, so it links to STU: TCH is each student\u2019s own teacher (STU.CU), not the class teacher',
+      detail: 'For the class teacher, put TCH after MST or GRD, as in LIST STU SEC MST TCH.',
+    });
+  }
+  return out;
+}
+
 export function runQuery(text: string, opts: RunOptions): RunOutput {
   const parsed = parseQuery(text);
   const hasError = parsed.diagnostics.some((d) => d.severity === 'error');
@@ -513,7 +567,7 @@ export function runQuery(text: string, opts: RunOptions): RunOutput {
     }
     throw e;
   }
-  const diagnostics = [...parsed.diagnostics];
+  const diagnostics = [...parsed.diagnostics, ...(result.rows.length > 0 ? pathNotes(parsed.query) : [])];
   if (result.rows.length === 0) {
     diagnostics.push({
       kind: 'empty',

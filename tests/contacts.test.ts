@@ -74,7 +74,9 @@ describe('CON, TST and FLG', () => {
   it('a table may relate to any earlier table: STU CON TST joins both to the student', () => {
     const out = run('LIST STU CON TST STU.ID CON.EM TST.ID');
     expect(out.result!.rows.length).toBeGreaterThan(0);
-    expect(out.diagnostics.some((d) => d.severity === 'info')).toBe(false);
+    expect(out.diagnostics.some((d) => /does not relate/.test(d.message))).toBe(false);
+    expect(out.diagnostics.some((d) => /CON and TST each repeat per student/.test(d.message))).toBe(true);
+    expect(out.result!.join).toMatchObject({ noun: 'combined' });
   });
   it('a chain that does not relate says so', () => {
     const out = run('LIST STU CON FAP STU.ID');

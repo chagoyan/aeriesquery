@@ -12,6 +12,7 @@ import { studentKey } from '../src/engine/evaluator';
 import type { AhsRow, Bundle, CrsRec, FapRec, FofRec, MstRec, RunOutput, SecRec, TchRec } from '../src/engine/types';
 import { EXERCISES } from '../src/exercises/exercises';
 import { checkStep } from '../src/exercises/checker';
+import { insertToken } from '../src/engine/insert';
 import { BUNDLE_A, FIX_A_GRD, TODAY } from './fixtures';
 
 function run(q: string, b: Bundle): RunOutput {
@@ -470,5 +471,59 @@ describe('Beginning Query examples', () => {
     const order = errorOf('TOTAL STU CU GR BY GR CU');
     expect(order.message).toBe('BY lists the TOTAL fields in a different order');
     expect(order.detail).toBe('Fields: CU GR. BY: GR CU. This lab requires the same order, as in every Aeries example. Try: BY CU GR');
+  });
+});
+
+// Audit 12/11/2026: engine fixes.
+describe('audit: blank dates, labels, nesting and number values', () => {
+  const r = (q: string) => run(q, PRACTICE);
+  const rws = (q: string) => r(q).result!.rows.map((x) => x.cells);
+  it('a blank date matches no comparison with a date; = NULL and # NULL still find it', () => {
+    expect(rws('LIST STU FOF STU.SN FOF.ED IF FOF.ED <= 01/01/2000')).toEqual([]);
+    const exited = rws('LIST STU CSE STU.SN CSE.XD IF CSE.XD < 01/01/2027');
+    expect(exited.length).toBeGreaterThan(0);
+    expect(exited.every((x) => x[1] !== '')).toBe(true);
+    expect(rws('LIST STU CSE STU.SN CSE.XD IF CSE.XD # 06/10/2026').every((x) => x[1] !== '')).toBe(true);
+    const open = rws('LIST STU FOF STU.SN IF FOF.ED = NULL').length;
+    const ended = rws('LIST STU FOF STU.SN IF FOF.ED # NULL').length;
+    expect(open + ended).toBe(rws('LIST STU FOF STU.SN').length);
+  });
+  it('a date part of a blank date shows blank, not "undefined"', () => {
+    const rows = rws('LIST STU FOF STU.SN FOF.ED FOF.ED.MONTH FOF.ED.DAY FOF.ED.YEAR FOF.ED.YEARS IF FOF.ED = NULL');
+    expect(rows.length).toBeGreaterThan(0);
+    for (const x of rows) expect(x.slice(2)).toEqual(['', '', '', '']);
+  });
+  it('the row label comes from the table that repeats per student, not the first table', () => {
+    expect(r('LIST STU IDN CON STU.SN').result!.join).toMatchObject({ noun: 'contact' });
+    expect(r('LIST STU TCH GRD STU.SN').result!.join).toMatchObject({ noun: 'grade' });
+    expect(r('LIST STU FOF STU.SN').result!.join).toMatchObject({ noun: 'plan' });
+    expect(r('LIST STU FLG STU.SN').result!.join).toMatchObject({ noun: 'flag' });
+    expect(r('LIST STU IDN STU.SN').result!.join).toMatchObject({ noun: 'student' });
+    const both = r('LIST STU GRD SEC STU.SN');
+    expect(both.result!.join).toMatchObject({ noun: 'combined' });
+    expect(both.diagnostics.some((d) => /GRD and SEC each repeat per student/.test(d.message))).toBe(true);
+  });
+  it('TCH before MST says it is the student\'s own teacher', () => {
+    expect(r('LIST STU SEC TCH MST STU.SN').diagnostics.some((d) => /student.s own teacher/.test(d.message))).toBe(true);
+    expect(r('LIST STU SEC MST TCH STU.SN').diagnostics.some((d) => /own teacher/.test(d.message))).toBe(false);
+  });
+  it('deep nesting gives an error, not a crash', () => {
+    const deep = 'LIST STU LN IF ' + '( '.repeat(3000) + 'GR = 12' + ' )'.repeat(3000);
+    expect(r(deep).diagnostics.find((d) => d.severity === 'error')!.message).toMatch(/Too many parentheses/);
+    const math = 'LIST STU (( ' + '('.repeat(3000) + '1' + ')'.repeat(3000) + ' ))';
+    expect(r(math).diagnostics.find((d) => d.severity === 'error')!.message).toMatch(/Too many parentheses/);
+  });
+  it('number values must be plain numbers, and school codes compare as numbers', () => {
+    expect(r('LIST STU SN IF GR = 0x0C').ok).toBe(false);
+    expect(r('LIST STU SN IF GR = 1e1').ok).toBe(false);
+    expect(rws('LIST STU SN IF SC > 9').length).toBe(rws('LIST STU SN').length);
+  });
+  it('the unqualified-field message names a table in the path', () => {
+    expect(r('LIST MST CRS CN').diagnostics.find((d) => d.severity === 'error')!.message).toBe('CN needs its table in front, like MST.CN');
+  });
+  it('the ? button adds ? only to a field with a description list', () => {
+    expect(insertToken('LIST STU ATT ATT.AL', 19, 'datefn', '?').text).toBe('LIST STU ATT ATT.AL?');
+    expect(insertToken('LIST STU LN', 11, 'datefn', '?').hint).toMatch(/LN has no description list/);
+    expect(insertToken('LIST STU (( GR ))', 17, 'datefn', '?').hint).toBeDefined();
   });
 });

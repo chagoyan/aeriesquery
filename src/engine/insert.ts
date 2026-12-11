@@ -93,12 +93,23 @@ export function insertToken(text: string, caret: number, kind: InsertKind, token
     case 'datefn': {
       if (!hasTable) return hint('Choose a command and a table first.');
       if (token === '?') {
-        // Adds ? to the last field in the list, if it is not already described.
-        for (let i = fieldsEnd - 1; i >= fieldsStart; i--) {
-          if (/^[A-Z]/.test(up[i]) && !up[i].endsWith('?') && up[i] !== '((' && up[i] !== '))') {
-            const next = text.slice(0, toks[i].end) + '?' + text.slice(toks[i].end);
-            return { text: next, caret: caret > toks[i].end ? caret + 1 : caret };
+        // Adds ? to the last field in the list, if it has a description list and is not already described.
+        // A field inside (( math )) never takes ?.
+        let mathDepth = 0;
+        let last = -1;
+        for (let i = fieldsStart; i < fieldsEnd; i++) {
+          if (up[i] === '((') mathDepth++;
+          else if (up[i] === '))') mathDepth = Math.max(0, mathDepth - 1);
+          else if (mathDepth === 0 && /^[A-Z]/.test(up[i])) last = i;
+        }
+        if (last >= 0 && up[last].endsWith('?')) return hint(`${up[last]} already shows descriptions.`);
+        if (last >= 0) {
+          const m = /^(?:([A-Z]{3})\.)?([A-Z0-9]+)$/.exec(up[last]);
+          if (m && lookupField((m[1] ?? up[1]) as TableCode, m[2])?.describe) {
+            const next = text.slice(0, toks[last].end) + '?' + text.slice(toks[last].end);
+            return { text: next, caret: caret > toks[last].end ? caret + 1 : caret };
           }
+          return hint(`${up[last]} has no description list. ? goes right after a code field, like ATT.AL or CSE.DI: add one last, then click ?.`);
         }
         return hint('Add a code field (like ATT.AL or CSE.DI) to the field list first, then click ?.');
       }

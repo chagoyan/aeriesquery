@@ -317,8 +317,8 @@ export interface JoinInfo {
   /** The related tables in the path, and the last of them. */
   tables: TableCode[];
   table: TableCode;
-  /** One word for the record the rows count: grade, attendance or class. */
-  noun: 'grade' | 'attendance' | 'contact' | 'test' | 'class' | 'student' | 'section' | 'course' | 'teacher' | 'accommodation';
+  /** The words for the record the rows count, as in "12 grade records". */
+  noun: 'grade' | 'attendance' | 'contact' | 'test' | 'class' | 'student' | 'section' | 'course' | 'teacher' | 'accommodation' | 'plan' | 'flag' | 'special education' | 'combined';
   /** The first table of the path. */
   base: TableCode;
   /** What one row means, in plain words. */
