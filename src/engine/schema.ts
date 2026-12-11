@@ -57,8 +57,8 @@ export const LIST_STU_FIELDS: FieldDef[] = [...STU_FIELDS, ...STU_EXTRA_FIELDS];
 export const FIELD_BY_CODE: Record<string, FieldDef> = Object.fromEntries(STU_FIELDS.map((f) => [f.code, f]));
 
 // GRD fields: codes, descriptions and types are from the user's Aeries Db Defs print for GRD (Grade Reporting Data,
-// 12/11/2026). The mark list and every value are invented. ATT codes come from Aeries-hosted example queries
-// (Attendance Queries); ATT meanings and types are Simulator-assumed.
+// 12/11/2026). The mark list and every value are invented. ATT codes, descriptions and types are from the user's Db Defs
+// print for ATT (12/11/2026); the dates and codes in the practice data are invented.
 export const GRD_FIELDS: FieldDef[] = [
   { table: 'GRD', code: 'PD', description: 'Period', type: 'number', example: '3', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here (8 = after-school athletics only)', get: (r: Row) => r.g!.pd },
   { table: 'GRD', code: 'CN', description: 'Course#', type: 'text', example: '2410', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN. Invented course numbers', get: (r: Row) => r.g!.cn },
@@ -69,8 +69,8 @@ export const GRD_FIELDS: FieldDef[] = [
 ];
 
 export const ATT_FIELDS: FieldDef[] = [
-  { table: 'ATT', code: 'DT', description: 'Attendance date', type: 'date', example: '11/16/2026', source: 'Aeries-hosted', typeNote: 'Date, MM/DD/YYYY', get: (r: Row) => r.a!.dt },
-  { table: 'ATT', code: 'AL', description: 'All-day attendance code', type: 'text', example: 'U', source: 'Official', typeNote: 'Text code from the ABS list. Period codes A0 to A9 are not simulated', get: (r: Row) => r.a!.al, describe: (v) => ABS_CODES.find((c) => c.code === String(v))?.description ?? '' },
+  { table: 'ATT', code: 'DT', description: 'Date', type: 'date', example: '11/16/2026', source: 'Official', typeNote: 'Date (datetime), written MM/DD/YYYY', get: (r: Row) => r.a!.dt },
+  { table: 'ATT', code: 'AL', description: 'All day', type: 'text', example: 'U', source: 'Official', typeNote: 'Text, 1 character (varchar): the all-day code from the school\'s ABS list (ABS SC, CD links to ATT SC, AL). Period codes A0 to A9 (Per0 to Per9) are not simulated', get: (r: Row) => r.a!.al, describe: (v) => ABS_CODES.find((c) => c.code === String(v))?.description ?? '' },
 ];
 
 // SEC, MST, CRS and TCH. Codes, descriptions and types are from the user's Aeries Db Defs prints for each table
@@ -109,22 +109,22 @@ export const TCH_FIELDS: FieldDef[] = [
 ];
 
 // AHS, IDN, CSE, FOF, FAP. Codes come from the field lists Manuel supplied and from Aeries example queries (Attendance,
-// Special Education queries). FOF and FAP descriptions and types are from the user's Aeries Db Defs prints (12/11/2026);
-// AHS and CSE meanings and types are Simulator-assumed. All values, and the MT and CD code lists, are invented.
+// Special Education queries). AHS, FOF and FAP descriptions and types are from the user's Aeries Db Defs prints
+// (12/11/2026); CSE meanings and types are Simulator-assumed. All values, and the MT and CD code lists, are invented.
 export const DISABILITY: Record<string, string> = { '250': 'Speech or language impairment', '280': 'Other health impairment', '290': 'Orthopedic impairment', '310': 'Specific learning disability' };
 export const MEETING_TYPES: Record<string, string> = { I: 'Initial', A: 'Annual', R: 'Review' };
 export const ACCOMMODATIONS: Record<string, string> = { '01': 'Extended time', '02': 'Preferential seating', '03': 'Breaks as needed', '04': 'Copy of notes' };
 
 export const AHS_FIELDS: FieldDef[] = [
-  { table: 'AHS', code: 'YR', description: 'School year', type: 'text', example: '2026-2027', source: 'Aeries-hosted', typeNote: 'Text, written "2026-2027" in queries', get: (r: Row) => r.ah!.yr },
-  { table: 'AHS', code: 'SCL', description: 'School', type: 'text', example: '100', source: 'Aeries-hosted', typeNote: 'Text', get: (r: Row) => r.ah!.scl },
-  { table: 'AHS', code: 'EN', description: 'Days enrolled', type: 'number', example: '76', source: 'Aeries-hosted', typeNote: 'Number; the denominator of an attendance percent', get: (r: Row) => r.ah!.en },
-  { table: 'AHS', code: 'PR', description: 'Days present', type: 'number', example: '70', source: 'Aeries-hosted', typeNote: 'Number', get: (r: Row) => r.ah!.pr },
-  { table: 'AHS', code: 'AB', description: 'Days absent', type: 'number', example: '6', source: 'Aeries-hosted', typeNote: 'Number; EN minus PR in this lab', get: (r: Row) => r.ah!.ab },
-  { table: 'AHS', code: 'AE', description: 'Excused absences', type: 'number', example: '2', source: 'Aeries-hosted', typeNote: 'Number (meaning Simulator-assumed)', get: (r: Row) => r.ah!.ae },
-  { table: 'AHS', code: 'AU', description: 'Unexcused absences', type: 'number', example: '4', source: 'Aeries-hosted', typeNote: 'Number (meaning Simulator-assumed)', get: (r: Row) => r.ah!.au },
-  { table: 'AHS', code: 'TD', description: 'Tardies', type: 'number', example: '3', source: 'Aeries-hosted', typeNote: 'Number (meaning Simulator-assumed)', get: (r: Row) => r.ah!.td },
-  { table: 'AHS', code: 'SU', description: 'Suspensions', type: 'number', example: '0', source: 'Aeries-hosted', typeNote: 'Number (meaning Simulator-assumed)', get: (r: Row) => r.ah!.su },
+  { table: 'AHS', code: 'YR', description: 'Year', type: 'text', example: '2026-2027', source: 'Official', typeNote: 'Text, up to 9 characters (varchar), written "2026-2027" in queries', get: (r: Row) => r.ah!.yr },
+  { table: 'AHS', code: 'SCL', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here', get: (r: Row) => r.ah!.scl },
+  { table: 'AHS', code: 'EN', description: 'Enrolled', type: 'number', example: '76', source: 'Official', typeNote: 'Number (smallint): days enrolled, the denominator of an attendance percent', get: (r: Row) => r.ah!.en },
+  { table: 'AHS', code: 'PR', description: 'Present', type: 'number', example: '70', source: 'Official', typeNote: 'Number (smallint): days present', get: (r: Row) => r.ah!.pr },
+  { table: 'AHS', code: 'AB', description: 'Absences', type: 'number', example: '6', source: 'Official', typeNote: 'Number (smallint); EN minus PR in this lab', get: (r: Row) => r.ah!.ab },
+  { table: 'AHS', code: 'AE', description: 'Excused', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint): excused absences', get: (r: Row) => r.ah!.ae },
+  { table: 'AHS', code: 'AU', description: 'Unexcused', type: 'number', example: '4', source: 'Official', typeNote: 'Number (smallint): unexcused absences', get: (r: Row) => r.ah!.au },
+  { table: 'AHS', code: 'TD', description: 'Tardies', type: 'number', example: '3', source: 'Official', typeNote: 'Number (smallint)', get: (r: Row) => r.ah!.td },
+  { table: 'AHS', code: 'SU', description: 'Days of Suspension', type: 'number', example: '0', source: 'Official', typeNote: 'Number (smallint)', get: (r: Row) => r.ah!.su },
 ];
 
 export const CSE_FIELDS: FieldDef[] = [
@@ -225,7 +225,7 @@ export const TABLES: TableDef[] = [
   { code: 'MST', description: 'Master Schedule', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Sections: period, course, teacher, term. Reached through SEC' },
   { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Course titles. Follows MST or GRD' },
   { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
-  { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH' },
+  { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH. Linked by Student ID (AHS.ID = STU.ID, from Db Defs); a row is one student, year and school' },
   { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
   { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records. Follows IDN' },
   { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },

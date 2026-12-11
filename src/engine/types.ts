@@ -45,8 +45,8 @@ export interface GradeRec {
 export interface AttRec {
   sc: string;
   sn: number;
-  dt: string; // ISO YYYY-MM-DD internally
-  al: string; // All-day code from the ABS list
+  dt: string; // Date (ATT.DT), ISO YYYY-MM-DD internally
+  al: string; // All day (ATT.AL): the all-day code from the ABS list
 }
 
 /** Seeded attendance-history figures for one student over the reporting window, modeled on AHS.EN (days enrolled) and AHS.PR (days present). */
@@ -57,19 +57,22 @@ export interface AhsRec {
   pr: number;
 }
 
-/** One attendance-history row (AHS): one student, one school year. Counts come from the seeded history and the attendance records. */
+/**
+ * One attendance-history row (AHS): one student, one school year. Counts come from the seeded history and the attendance
+ * records. In Aeries AHS is keyed by Student ID, year and school (SCL), so a student who changed schools has a row for each.
+ */
 export interface AhsRow {
   sc: string;
   sn: number;
-  yr: string; // School year, "2026-2027"
+  yr: string; // Year, the school year "2026-2027"
   scl: string; // School
-  en: number; // Days enrolled
-  pr: number; // Days present
-  ab: number; // Days absent
-  ae: number; // Excused absences
-  au: number; // Unexcused absences
+  en: number; // Enrolled: days enrolled
+  pr: number; // Present: days present
+  ab: number; // Absences: days absent
+  ae: number; // Excused: excused absences
+  au: number; // Unexcused: unexcused absences
   td: number; // Tardies
-  su: number; // Suspensions
+  su: number; // Days of Suspension
 }
 
 /** One special-education record (CSE). A blank exit date (xd) means the record is active. */
