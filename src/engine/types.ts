@@ -124,12 +124,11 @@ export interface TstRec {
   td: string; // Date Taken, ISO
 }
 
-/** One medical alert flag (FLG). Only the fact that a flag exists is modeled; the practice data holds no health details. */
+/** One red flag (FLG). Only the fact that a flag exists is modeled; the practice data holds no health details. */
 export interface FlgRec {
   sc: string;
   sn: number;
-  tc: string; // Tbl (FLG.TC); 'M' is invented
-  tx: string; // Flag text: the lab's own field, not in the Db Defs print for FLG
+  tc: string; // Tbl (FLG.TC): the flagged table, MED (medical) in the practice data
   co: string; // Comment
 }
 

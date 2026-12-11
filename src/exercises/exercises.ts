@@ -570,7 +570,7 @@ export const EXERCISES: Exercise[] = [
     optional: true,
     unlockAfter: 8,
     intro:
-      'Three more tables follow STU. CON holds the parents and guardians (email, phones, primary contact). TST holds test records: the Summative ELPAC has TST.ID = ELPAC, the overall record is TST.PT = 0, and the level 1 to 4 is TST.PL. FLG holds medical alert flags. For a Y/N column, list the students who have a record; everyone not listed is N. The practice data has no health details, only that a flag exists. All names, emails and phone numbers are invented.',
+      'Three more tables follow STU. CON holds the parents and guardians (email, phones, primary contact). TST holds test records: the Summative ELPAC has TST.ID = ELPAC, the overall record is TST.PT = 0, and the level 1 to 4 is TST.PL. FLG is the Red Flag Table: FLG.TC names the table a flag is on, and MED is a medical alert. For a Y/N column, list the students who have a record; everyone not listed is N. The practice data has no health details, only that a flag exists. All names, emails and phone numbers are invented.',
     example: { query: 'LIST STU CON STU.NM CON.EM CON.CP IF CON.PC = Y', note: 'The primary contact for every student, with email and mobile phone.' },
     steps: [
       {
@@ -612,9 +612,9 @@ export const EXERCISES: Exercise[] = [
         ordered: false,
       },
       {
-        task: 'List the students who have a medical alert flag: STU.ID and FLG.TC. These are the Y students for a health indicator; everyone else is N.',
-        hint: 'The path is STU FLG. With no IF you get every flag.',
-        solution: 'LIST STU FLG STU.ID FLG.TC',
+        task: 'List the students who have a medical alert flag (FLG.TC = MED): STU.ID and FLG.TC. These are the Y students for a health indicator; everyone else is N.',
+        hint: 'The path is STU FLG. With no IF you get every flag, on every table, so add IF FLG.TC = MED.',
+        solution: 'LIST STU FLG STU.ID FLG.TC IF FLG.TC = MED',
         required: ['STU.ID', 'FLG.TC'],
         ordered: false,
         question: {

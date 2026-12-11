@@ -53,10 +53,13 @@ describe('CON, TST and FLG', () => {
     expect(sum).toBe(run('LIST STU TST STU.SN IF TST.ID = ELPAC AND TST.PT = 0').result!.rows.length);
   });
   it('flags exist for some students and hold no health details', () => {
-    const out = run('LIST STU FLG STU.ID FLG.TC FLG.TX FLG.CO');
+    const out = run('LIST STU FLG STU.ID FLG.TC FLG.CO');
     expect(out.ok).toBe(true);
     expect(out.result!.rows.length).toBeGreaterThan(0);
-    expect(rows(out).every((r) => r[1] === 'M' && r[2] === 'Medical alert on file' && r[3] === '')).toBe(true);
+    expect(rows(out).every((r) => r[1] === 'MED' && r[2] === '')).toBe(true);
+  });
+  it('FLG.TX is not a field: Aeries has no such field', () => {
+    expect(run('LIST STU FLG STU.ID FLG.TX').ok).toBe(false);
   });
   it('a chain that does not relate says so', () => {
     const out = run('LIST STU CON TST STU.ID');

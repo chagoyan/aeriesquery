@@ -56,8 +56,8 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
     } else {
       tst.push({ sc: s.sc, sn: s.sn, id: 'CAASPP', pt: 0, pl: 1 + (s.sn % 4), ss: 2400 + (s.sn % 300), td: iso(2026, 5, 6) });
     }
-    // Medical alert flags: about one student in eight. The practice data carries no health details, only that a flag exists.
-    if (s.sn % 8 === 2) flg.push({ sc: s.sc, sn: s.sn, tc: 'M', tx: 'Medical alert on file', co: '' });
+    // Medical alert flags (FLG.TC = MED): about one student in eight. The practice data carries no health details, only that a flag exists.
+    if (s.sn % 8 === 2) flg.push({ sc: s.sc, sn: s.sn, tc: 'MED', co: '' });
 
     if (s.sn % 9 === 4 || s.sn % 17 === 6) {
       const exited = s.sn % 9 !== 4;

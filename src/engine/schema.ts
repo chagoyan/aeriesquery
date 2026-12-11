@@ -88,7 +88,7 @@ export const MST_FIELDS: FieldDef[] = [
   { table: 'MST', code: 'CN', description: 'Course#', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN', get: (r: Row) => r.m!.cn },
   { table: 'MST', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the same school', get: (r: Row) => r.m!.tn },
   { table: 'MST', code: 'PD', description: 'Period', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here', get: (r: Row) => r.m!.pd },
-  { table: 'MST', code: 'SM', description: 'Semester', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character: Y, F or S, the values the user\'s Aeries uses (12/11/2026). Y is year-long, F fall and S spring (F for fall is from Aeries queries; the other meanings are the lab\'s reading). Which course gets which value is invented', get: (r: Row) => r.m!.sm },
+  { table: 'MST', code: 'SM', description: 'Semester', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character: Y, F or S, the values the user\'s Aeries uses (12/11/2026). Y is year-long, F fall and S spring (confirmed by the user). Which course gets which value is invented', get: (r: Row) => r.m!.sm },
   { table: 'MST', code: 'RM', description: 'Room#', type: 'text', example: '104', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.m!.rm },
 ];
 
@@ -165,8 +165,7 @@ export const TST_FIELDS: FieldDef[] = [
 ];
 
 export const FLG_FIELDS: FieldDef[] = [
-  { table: 'FLG', code: 'TC', description: 'Tbl', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, up to 4 characters (varchar). Aeries describes it as Tbl, so it probably names a table; the value M for a medical alert is invented', get: (r: Row) => r.fl!.tc },
-  { table: 'FLG', code: 'TX', description: 'Flag text', type: 'text', example: 'Medical alert on file', source: 'Assumed', typeNote: 'Text. Not in the user\'s Db Defs print for FLG (12/11/2026): this field is the lab\'s own. The practice data holds no health details', get: (r: Row) => r.fl!.tx },
+  { table: 'FLG', code: 'TC', description: 'Tbl', type: 'text', example: 'MED', source: 'Official', typeNote: 'Text, up to 4 characters (varchar): the table the flag is on. The user\'s Aeries uses ADS, ATT, CNF, CON, DOC, FEE, IMM, MED, MHS, MNO, PGM, RAL, SEC, STU and VIS. Every flag in the practice data is MED, a medical alert', get: (r: Row) => r.fl!.tc },
   { table: 'FLG', code: 'CO', description: 'Comment', type: 'text', example: '(blank)', source: 'Official', typeNote: 'Text, any length (nvarchar max); always blank in the practice data', get: (r: Row) => r.fl!.co },
 ];
 
@@ -232,7 +231,7 @@ export const TABLES: TableDef[] = [
   { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan. Db Defs links FAP to FOF on ID and SQ (Student ID and plan sequence); the lab keeps the plan sequence internal, not as a field' },
   { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU, linked by Student ID (CON.PID = STU.ID, from Db Defs)' },
   { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
-  { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU, linked by Student ID (FLG.PID = STU.ID, from Db Defs). Aeries calls FLG the Red Flag Table; whether a flag is the right health Y/N is a guess' },
+  { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU, linked by Student ID (FLG.PID = STU.ID, from Db Defs). Aeries calls FLG the Red Flag Table; FLG.TC names the flagged table, and the practice flags are all MED (medical). Whether a MED flag is the right health Y/N is a guess' },
   // Real tables from the Beginning Query examples (LIST COL ..., LIST LOC ... and so on). They are listed so that naming
   // one says "not simulated" instead of "Invalid table code". Their descriptions paraphrase those examples, not the
   // Aeries Tables list, which the lab has not seen for them.
