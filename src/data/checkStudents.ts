@@ -16,6 +16,6 @@ export const CHECK_STUDENTS: Dataset = [
   stu('80', 6, 30006, 'Young', 'Gia', '', 'F', 10, '2010-10-10', 'Sam Young', 5),
   stu('80', 7, 30007, 'Cruz', 'Hugo', '', 'M', 12, '2008-09-09', 'Ana Ruiz', 7),
   stu('80', 8, 30008, 'Mason', 'Iris', '', 'F', 11, '2009-05-05', 'Kai Mason', 0),
-  stu('80', 9, 30009, 'Park', 'Jin', '', 'M', 9, '2011-11-30', 'Min Park', 7, 'I'),
+  stu('80', 9, 30009, 'Park', 'Jin', '', 'M', 9, '2011-12-01', 'Min Park', 7, 'I'),
   stu('80', 10, 30010, 'Bell', 'Kyle', '', 'M', 11, '2009-02-02', 'Dan Bell', 31),
 ];

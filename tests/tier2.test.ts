@@ -199,7 +199,9 @@ describe('AHS, CSE, FOF, FAP data', () => {
   it('invented IEP and 504 records belong to real students, with plausible dates', () => {
     for (const b of [PRACTICE, CHECK]) {
       for (const r of [...b.cse!, ...b.fof!]) expect(b.students.some((s) => s.sc === r.sc && s.sn === r.sn)).toBe(true);
-      for (const f of b.fof!) expect(f.rd > f.sd).toBe(true);
+      for (const f of b.fof!) if (f.sd !== '') expect(f.rd > f.sd).toBe(true);
+      // A plan still being written has no dates and no accommodations.
+      for (const f of b.fof!) if (f.sd === '') expect([f.ed, f.rd, b.fap!.some((x) => x.sn === f.sn && x.plan === f.plan)]).toEqual(['', '', false]);
       for (const f of b.fap!) expect(b.fof!.filter((x) => x.sc === f.sc && x.sn === f.sn && x.plan === f.plan)).toHaveLength(1);
       for (const c of b.cse!) if (c.xd !== '') expect(c.xd > c.ed).toBe(true);
     }

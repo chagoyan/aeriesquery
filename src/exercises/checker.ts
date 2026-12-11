@@ -40,9 +40,6 @@ function asBundle(d: Dataset | Bundle): Bundle {
 
 export function checkStep(step: Step, text: string, includeInactive: boolean, datasets: (Dataset | Bundle)[], today: string): CheckResult {
   const needsInactive = step.includeInactive === true;
-  if (needsInactive && !includeInactive) {
-    return { pass: false, message: 'This step needs the Include Inactive Students box ticked. Tick it and run the query again.' };
-  }
 
   for (let d = 0; d < datasets.length; d++) {
     const b = asBundle(datasets[d]);
@@ -51,6 +48,9 @@ export function checkStep(step: Step, text: string, includeInactive: boolean, da
       const first = learner.diagnostics.find((x) => x.severity === 'error');
       return { pass: false, message: `Fix the error first: ${first ? first.message : 'the query does not run.'}` };
     }
+    if (needsInactive && !includeInactive) {
+      return { pass: false, message: 'This step needs the Include Inactive Students box ticked. Tick it and run the query again.' };
+    }
     const expected = runQuery(step.solution, { includeInactive: needsInactive, today, data: b.students, grades: b.grades, att: b.att, sec: b.sec, mst: b.mst, crs: b.crs, tch: b.tch, ahs: b.ahs, cse: b.cse, fof: b.fof, fap: b.fap, con: b.con, tst: b.tst, flg: b.flg });
     if (!expected.ok || !expected.result) {
       return { pass: false, message: 'This exercise could not be checked (its reference query does not run).' };
@@ -58,18 +58,24 @@ export function checkStep(step: Step, text: string, includeInactive: boolean, da
 
     const got = project(learner.result, step.required);
     if (got.missing.length > 0) {
-      return { pass: false, message: `Your result is missing ${got.missing.length === 1 ? 'a column' : 'columns'}: ${got.missing.join(', ')}.` };
+      const exact = got.missing.some((m) => m.startsWith('((')) ? ' Write the calculation exactly as the task shows it.' : '';
+      return { pass: false, message: `Your result is missing ${got.missing.length === 1 ? 'a column' : 'columns'}: ${got.missing.join(', ')}.${exact}` };
     }
     const want = project(expected.result, step.required).rows;
 
     if (!sameMultiset(got.rows, want)) {
       const hint = !needsInactive && includeInactive ? ' Include Inactive Students is ticked, but this step asks for active students only.' : '';
+      const broken = learner.diagnostics.find((x) => /does not relate/.test(x.message));
+      if (broken) return { pass: false, message: `Your query returns no data: ${broken.message}. Check the order of the tables.` };
+      const total = learner.result.command === 'TOTAL';
+      const what = total ? 'counts' : 'records';
+      const fix = total ? 'Check which records you are counting: the tables, the condition and the BY fields.' : 'Re-read the condition.';
       if (d === 0) {
-        return { pass: false, message: `Not quite: the records your query returns do not match the task. Re-read the condition.${hint}` };
+        return { pass: false, message: `Not quite: the ${what} your query returns do not match the task. ${fix}${hint}` };
       }
       return {
         pass: false,
-        message: 'Close, but on a second set of students your query returns different records from the task. Re-check your condition.' + hint,
+        message: `Close, but on a second set of students your query returns different ${what} from the task. ${total ? fix : 'Re-check your condition.'}` + hint,
       };
     }
     if (step.ordered && !sameSequence(got.rows, want)) {

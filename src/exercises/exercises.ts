@@ -69,12 +69,12 @@ export const EXERCISES: Exercise[] = [
     example: { query: 'LIST STU GR LN FN BY GR LN', note: 'Grade first, then names, sorted by grade and then last name.' },
     steps: [
       {
-        task: 'Show ID, LN, FN and GR, sorted by GR, then LN, then FN.',
-        hint: 'After STU, click ID, LN, FN and GR. Then click BY, and click GR, LN and FN in that order.',
-        solution: 'LIST STU ID LN FN GR BY GR LN FN',
+        task: 'Show ID, LN, FN and GR, sorted by GR, then by first name (FN), then LN.',
+        hint: 'After STU, click ID, LN, FN and GR. Then click BY, and click GR, FN and LN in that order.',
+        solution: 'LIST STU ID LN FN GR BY GR FN LN',
         required: ['ID', 'LN', 'FN', 'GR'],
         ordered: true,
-        afterPass: 'The BY fields can be different from the fields you display, and the order of the BY fields matters.',
+        afterPass: 'The BY fields can be different from the fields you display, and the order of the BY fields matters: BY GR LN would list each grade in last-name order instead.',
       },
     ],
   },
@@ -127,11 +127,11 @@ export const EXERCISES: Exercise[] = [
   {
     id: 5,
     title: 'Zero, blank, and inactive students',
-    intro: 'A teacher or counselor number of 0 means none. By default only active students appear; the Include Inactive Students box adds the rest.',
-    example: { query: 'LIST STU LN FN CU IF CU = 0', note: 'Students with no teacher or counselor number.' },
+    intro: 'A teacher number (CU, Tchr Num) of 0 means none. By default only active students appear; the Include Inactive Students box adds the rest.',
+    example: { query: 'LIST STU LN FN CU IF CU = 0', note: 'Students with no teacher number.' },
     steps: [
       {
-        task: 'Find active students with no counselor. Show ID, LN, FN and CU.',
+        task: 'Find active students with no teacher number (CU = 0). Show ID, LN, FN and CU.',
         hint: 'CU = 0, and that is a zero, not the letter O.',
         solution: 'LIST STU ID LN FN CU IF CU = 0',
         required: ['ID', 'LN', 'FN', 'CU'],
@@ -162,7 +162,7 @@ export const EXERCISES: Exercise[] = [
         ordered: true,
       },
       {
-        task: 'Count students by counselor and grade.',
+        task: 'Count students by teacher number (CU) and grade.',
         hint: 'Put both fields after STU, and both after BY, in the same order.',
         solution: 'TOTAL STU CU GR BY CU GR',
         required: ['CU', 'GR', 'Count'],
@@ -274,7 +274,7 @@ export const EXERCISES: Exercise[] = [
           ],
           answer: 0,
           explain:
-            'Counting U records says how many unexcused days a student has. A percentage needs days present (the numerator) and days enrolled (the denominator), which come from attendance history. Phase 4 supplies them.',
+            'Counting U records says how many unexcused days a student has. A percentage needs days present (the numerator) and days enrolled (the denominator), which come from attendance history (the AHS table).',
         },
       },
     ],
@@ -380,7 +380,7 @@ export const EXERCISES: Exercise[] = [
         ordered: false,
       },
       {
-        task: 'Count the classes that are not year-long (MST.SM # Y) for each teacher. Show TCH.TE with the count.',
+        task: 'For each teacher, count the student enrollments in classes that are not year-long (MST.SM # Y): one record per student in each class. Show TCH.TE with the count.',
         hint: 'TOTAL STU SEC MST TCH TCH.TE BY TCH.TE IF ... The term values are Y for a year-long class, F for fall and S for spring.',
         solution: 'TOTAL STU SEC MST TCH TCH.TE BY TCH.TE IF MST.SM # Y',
         required: ['TCH.TE', 'Count'],
@@ -401,7 +401,7 @@ export const EXERCISES: Exercise[] = [
             'The table codes are spelled wrong',
           ],
           answer: 0,
-          explain: 'Each table must relate to a table before it in the path. MST relates only to SEC, which comes after it, so MST links to nothing: the query runs and returns no data. The fix is the order: STU SEC MST.',
+          explain: 'Each table must relate to a table before it in the path. Only STU comes before MST, and MST does not relate to STU, so MST links to nothing: the query runs and returns no data. The fix is the order: STU SEC MST.',
         },
       },
     ],
@@ -601,14 +601,14 @@ export const EXERCISES: Exercise[] = [
             'The query fails with an error',
           ],
           answer: 0,
-          explain: 'ELPAC has an overall record (part 0) and part records (3 to 6). Without the part test a student can appear on several rows with different levels.',
+          explain: 'ELPAC has an overall record (part 0) and part records (such as part 3). Without the part test a student can appear on several rows with different levels.',
         },
       },
       {
         task: 'Count the students at each ELPAC overall level. Total TST.PL by TST.PL for the overall ELPAC records.',
         hint: 'Every field after the table path must be repeated after BY.',
         solution: 'TOTAL STU TST TST.PL BY TST.PL IF TST.ID = ELPAC AND TST.PT = 0',
-        required: ['TST.PL'],
+        required: ['TST.PL', 'Count'],
         ordered: false,
       },
       {

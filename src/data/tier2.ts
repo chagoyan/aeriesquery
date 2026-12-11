@@ -47,7 +47,7 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
     if (s.sn % 2 === 0) {
       con.push({ sc: s.sc, sn: s.sn, cd: 'P', rl: s.sn % 3 === 0 ? 'M' : 'G', em: s.sn % 3 === 1 ? '' : `guardian.${slug}${s.sn % 10}@practice.invalid`, cp: `555-${(Number(n2) + 2000).toString().slice(-4)}`, tl: '', pc: 'N', or: 2 });
     }
-    // Test scores: English learners (every fifth student) get a Summative ELPAC overall record (part 0, level 1 to 4) plus
+    // Test scores: every fifth student (sn % 5 = 1; not tied to STU.LF) gets a Summative ELPAC overall record (part 0, level 1 to 4) plus
     // a listening part (3) record. Everyone else gets a CAASPP overall record.
     if (s.sn % 5 === 1) {
       const pl = 1 + (s.sn % 4);
@@ -66,6 +66,9 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
     if (s.sn % 9 === 4 || s.sn % 17 === 6) {
       const exited = s.sn % 9 !== 4;
       cse.push({ sc: s.sc, sn: s.sn, di: [250, 280, 290, 310][s.sn % 4], ed: iso(2023, 9, 5 + (s.sn % 20)), xd: exited ? iso(2026, 6, 10) : '' });
+    } else if (s.sn % 13 === 7) {
+      // A record with no disability code (DI 0) and no exit date, so an active-IEP query needs CSE.DI > 0 as well as XD = NULL.
+      cse.push({ sc: s.sc, sn: s.sn, di: 0, ed: iso(2025, 10, 1 + (s.sn % 20)), xd: '' });
     }
     if (s.sn % 11 === 3 || s.sn % 23 === 5) {
       const exited = s.sn % 11 !== 3;
@@ -83,6 +86,10 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
       fap.push({ sc: s.sc, sn: s.sn, plan, cd: '01', ac: 'Extended time on tests' });
       if (s.sn % 2 === 0) fap.push({ sc: s.sc, sn: s.sn, plan, cd: '02', ac: 'Seat near the teacher' });
       if (s.sn % 3 === 0) fap.push({ sc: s.sc, sn: s.sn, plan, cd: '03', ac: 'Short breaks during long tasks' });
+    } else if (s.sn % 19 === 8) {
+      // A plan still being written: no Effective Date, no Leave Date and no accommodations yet. It is not active, so an
+      // active-plan query needs FOF.SD # NULL as well as FOF.ED = NULL.
+      fof.push({ sc: s.sc, sn: s.sn, plan: 1, mt: 'I', sd: '', ed: '', md: iso(2026, 11, 2 + (s.sn % 20)), rd: '' });
     }
   }
   return { ahs, cse, fof, fap, con, tst, flg };

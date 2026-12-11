@@ -101,7 +101,10 @@ export function ExerciseCard({ exId, onSelect, done, queryPassed, feedback, onLo
   const [reveal, setReveal] = useState<Record<string, { hint?: boolean; solution?: boolean }>>({});
   const current = ex.steps.findIndex((_, i) => !done[stepKey(ex.id, i)]);
   const complete = exerciseDone(ex, done);
-  const nextEx = EXERCISES.slice(EXERCISES.indexOf(ex) + 1).find((e) => !e.later && !exerciseLocked(e, done));
+  // The next unlocked exercise that is not finished: after this one first, then from the start.
+  const at = EXERCISES.indexOf(ex);
+  const open = (e: (typeof EXERCISES)[number]) => e !== ex && !e.later && !exerciseLocked(e, done) && !exerciseDone(e, done);
+  const nextEx = EXERCISES.slice(at + 1).find(open) ?? EXERCISES.slice(0, at).find(open);
 
   return (
     <section className="card ex-detail" id="exercise-card" aria-labelledby="ex-card-title" data-testid="exercise-card">
@@ -231,7 +234,7 @@ export function ExerciseCard({ exId, onSelect, done, queryPassed, feedback, onLo
             </button>
           ) : (
             <p className="fine">
-              That is every exercise in this build.
+              You have finished every exercise you can open.
               {modeUnlocked ? null : ' Finish exercises 1 to 9 to unlock KEEP and SKIP practice.'}
             </p>
           )}

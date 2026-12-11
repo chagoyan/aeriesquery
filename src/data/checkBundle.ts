@@ -7,6 +7,8 @@ import { attRec, grd } from './helpers';
  * - Bell (80-2) has two F marks in marking period 1, and Park (inactive) has one.
  * - Marks include A-, so GRD.M1 : A and GRD.M1 = A return different rows.
  * - U is the all-day code on several dates, so a code filter without the date, or a date without the code, differs.
+ * - U records on 11/09/2026 and 11/20/2026 sit on the edges of exercise 9's date range, so > and < instead of >= and <=
+ *   give a different count.
  */
 export const CHECK_GRADES: GradeRec[] = [
   grd('80', 1, 1, '1130', 1, 23, 'F', 'B'),
@@ -34,6 +36,8 @@ export const CHECK_ATT: AttRec[] = [
   attRec('80', 5, '2026-11-16', 'U'),
   attRec('80', 6, '2026-11-16', 'T'),
   attRec('80', 9, '2026-11-16', 'U'),
+  attRec('80', 7, '2026-11-09', 'U'),
+  attRec('80', 8, '2026-11-20', 'U'),
   attRec('80', 10, '2026-11-16', 'U'),
   attRec('80', 10, '2026-11-20', 'I'),
 ];

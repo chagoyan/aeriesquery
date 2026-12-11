@@ -28,7 +28,7 @@ describe('every exercise step accepts its own example solution', () => {
 
 describe('equivalent queries pass', () => {
   it('column order and letter case do not matter where order is not required', () => {
-    expect(check(step(2), 'list stu gr id fn ln by gr ln fn').pass).toBe(true);
+    expect(check(step(2), 'list stu gr id fn ln by gr fn ln').pass).toBe(true);
     expect(check(step(3), 'LIST STU ID LN FN GR IF GR >= 12').pass).toBe(true);
     expect(check(step(3), 'LIST STU ID LN FN GR IF GR # 9 AND GR # 10 AND GR # 11').pass).toBe(true);
     expect(check(step(3, 1), 'LIST STU ID LN FN GR IF GR = 12 OR GR = 10').pass).toBe(true);
@@ -193,5 +193,39 @@ describe('Phase 2 exercises 8 and 9', () => {
     expect(check(step(9, 1), t + 'ATT.DT >= 11/09/2026 AND ATT.DT <= 11/20/2026').pass).toBe(true);
     expect(check(step(9, 1), t + 'ATT.DT > 11/16/2026').pass).toBe(false);
     expect(check(step(9, 1), t + 'ATT.DT >= 11/09/2026 AND ATT.DT < 11/20/2026').pass).toBe(false); // drops 11/20 in FIX_A
+  });
+});
+
+// Audit 12/11/2026: wrong answers that used to pass on the real data, and clearer messages.
+describe('audit: the real data tells wrong answers apart', () => {
+  const real = (s: Step, q: string, inactive = false) => checkStep(s, q, inactive, [PRACTICE, CHECK], LAB_TODAY);
+  const bySolution = (start: string) => EXERCISES.flatMap((e) => e.steps).find((s) => s.solution.startsWith(start))!;
+  it('exercise 2: leaving FN out of BY changes the order', () => {
+    expect(real(step(2), 'LIST STU ID LN FN GR BY GR').pass).toBe(false);
+    expect(real(step(2), 'LIST STU ID LN FN GR BY GR LN FN').pass).toBe(false);
+  });
+  it('exercise 9: > and < instead of >= and <= miss the edge dates', () => {
+    const s = bySolution('TOTAL STU ATT STU.ID STU.LN BY STU.ID STU.LN IF ATT.AL = U AND ATT.DT >=');
+    expect(real(s, 'TOTAL STU ATT STU.ID STU.LN BY STU.ID STU.LN IF ATT.AL = U AND ATT.DT > 11/09/2026 AND ATT.DT < 11/20/2026').pass).toBe(false);
+  });
+  it('exercise 10: a December birthday query with Include Inactive ticked is wrong', () => {
+    expect(real(bySolution('LIST STU ID LN FN BD IF BD.MONTH = 12'), 'LIST STU ID LN FN BD IF BD.MONTH = 12', true).pass).toBe(false);
+  });
+  it('exercise 15: each half of the active-plan and active-IEP conditions matters', () => {
+    expect(real(bySolution('LIST STU FOF STU.NM STU.GR'), 'LIST STU FOF STU.NM STU.GR FOF.SD FOF.RD IF FOF.ED = NULL').pass).toBe(false);
+    expect(real(bySolution('LIST STU IDN CSE'), 'LIST STU IDN CSE STU.NM CSE.DI? CSE.ED IF CSE.XD = NULL').pass).toBe(false);
+  });
+  it('exercise 16: the ELPAC count compares the counts, so leaving out TST.PT = 0 fails', () => {
+    const s = bySolution('TOTAL STU TST TST.PL');
+    expect(real(s, 'TOTAL STU TST TST.PL BY TST.PL IF TST.ID = ELPAC').pass).toBe(false);
+  });
+  it('a broken path is named in the message; a TOTAL mismatch talks about counts', () => {
+    const broken = real(bySolution('LIST STU SEC MST STU.LN MST.PD IF MST.PD = 2'), 'LIST STU MST SEC STU.LN MST.PD IF MST.PD = 2');
+    expect(broken.message).toMatch(/MST does not relate to STU.*Check the order of the tables/);
+    expect(real(step(6), 'TOTAL STU GR BY GR IF GR > 9').message).toMatch(/counts your query returns/);
+  });
+  it('a query error is reported before the Include Inactive reminder', () => {
+    const s = EXERCISES.flatMap((e) => e.steps).find((x) => x.includeInactive === true)!;
+    expect(real(s, 'LIST STU ID IF', false).message).toMatch(/^Fix the error first/);
   });
 });
