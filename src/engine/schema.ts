@@ -109,8 +109,8 @@ export const TCH_FIELDS: FieldDef[] = [
 ];
 
 // AHS, IDN, CSE, FOF, FAP. Codes come from the field lists Manuel supplied and from Aeries example queries (Attendance,
-// Special Education queries). AHS, FOF and FAP descriptions and types are from the user's Aeries Db Defs prints
-// (12/11/2026); CSE meanings and types are Simulator-assumed. All values, and the MT and CD code lists, are invented.
+// Special Education queries). AHS, CSE, FOF and FAP descriptions and types are from the user's Aeries Db Defs prints
+// (12/11/2026). All values, and the DI, MT and CD code lists, are invented.
 export const DISABILITY: Record<string, string> = { '250': 'Speech or language impairment', '280': 'Other health impairment', '290': 'Orthopedic impairment', '310': 'Specific learning disability' };
 export const MEETING_TYPES: Record<string, string> = { I: 'Initial', A: 'Annual', R: 'Review' };
 export const ACCOMMODATIONS: Record<string, string> = { '01': 'Extended time', '02': 'Preferential seating', '03': 'Breaks as needed', '04': 'Copy of notes' };
@@ -128,9 +128,9 @@ export const AHS_FIELDS: FieldDef[] = [
 ];
 
 export const CSE_FIELDS: FieldDef[] = [
-  { table: 'CSE', code: 'DI', description: 'Disability', type: 'number', example: '310', source: 'Aeries-hosted', typeNote: 'Number code. Invented values; use DI? for the description', get: (r: Row) => r.cs!.di, describe: (v) => DISABILITY[String(v)] ?? '' },
-  { table: 'CSE', code: 'ED', description: 'Entry date', type: 'date', example: '09/14/2024', source: 'Aeries-hosted', typeNote: 'Date', get: (r: Row) => r.cs!.ed },
-  { table: 'CSE', code: 'XD', description: 'Exit date', type: 'date', example: '(blank)', source: 'Aeries-hosted', typeNote: 'Date; blank while the record is active. Test it with = NULL', get: (r: Row) => r.cs!.xd },
+  { table: 'CSE', code: 'DI', description: 'Disability', type: 'number', example: '310', source: 'Official', typeNote: 'A code of up to 3 characters (varchar in Aeries). The lab compares it as a number, as SQL Server does in IF CSE.DI > 0. Invented values; use DI? for the description', get: (r: Row) => r.cs!.di, describe: (v) => DISABILITY[String(v)] ?? '' },
+  { table: 'CSE', code: 'ED', description: 'EntryDate', type: 'date', example: '09/14/2024', source: 'Official', typeNote: 'Date (datetime)', get: (r: Row) => r.cs!.ed },
+  { table: 'CSE', code: 'XD', description: 'ExitDate', type: 'date', example: '(blank)', source: 'Official', typeNote: 'Date (datetime); blank while the record is active. Test it with = NULL', get: (r: Row) => r.cs!.xd },
 ];
 
 export const FOF_FIELDS: FieldDef[] = [
@@ -147,13 +147,13 @@ export const FAP_FIELDS: FieldDef[] = [
 ];
 
 export const CON_FIELDS: FieldDef[] = [
-  { table: 'CON', code: 'CD', description: 'Record type', type: 'text', example: 'P', source: 'Aeries-hosted', typeNote: 'Text: P = Parent/Guardian (Simulator-assumed code)', get: (r: Row) => r.co!.cd },
-  { table: 'CON', code: 'RL', description: 'Relationship', type: 'text', example: 'M', source: 'Aeries-hosted', typeNote: 'Text code from a code table (invented: M, F, G). Use RL? for the description', get: (r: Row) => r.co!.rl, describe: (v) => RELATIONSHIPS[String(v)] ?? '' },
-  { table: 'CON', code: 'EM', description: 'Email address', type: 'text', example: 'parent.lopez@practice.invalid', source: 'Aeries-hosted', typeNote: 'Text; blank when the contact has no email', get: (r: Row) => r.co!.em },
-  { table: 'CON', code: 'CP', description: 'Mobile phone', type: 'text', example: '555-0142', source: 'Aeries-hosted', typeNote: 'Text; blank when none. Invented numbers', get: (r: Row) => r.co!.cp },
-  { table: 'CON', code: 'TL', description: 'Telephone', type: 'text', example: '555-0177', source: 'Aeries-hosted', typeNote: 'Text; blank when none. Invented numbers', get: (r: Row) => r.co!.tl },
-  { table: 'CON', code: 'PC', description: 'Primary contact', type: 'text', example: 'Y', source: 'Aeries-hosted', typeNote: 'Text, Y or N (yes/no in Aeries)', get: (r: Row) => r.co!.pc },
-  { table: 'CON', code: 'OR', description: 'Contact order', type: 'number', example: '1', source: 'Aeries-hosted', typeNote: 'Number; 1 is the first contact', get: (r: Row) => r.co!.or },
+  { table: 'CON', code: 'CD', description: 'Record Type', type: 'text', example: 'P', source: 'Official', typeNote: 'Text, up to 2 characters (varchar). P = Parent/Guardian is a Simulator-assumed code', get: (r: Row) => r.co!.cd },
+  { table: 'CON', code: 'RL', description: 'Relation', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, up to 2 characters (varchar): a code from a code table (invented: M, F, G). Use RL? for the description', get: (r: Row) => r.co!.rl, describe: (v) => RELATIONSHIPS[String(v)] ?? '' },
+  { table: 'CON', code: 'EM', description: 'E-Mail', type: 'text', example: 'parent.lopez@practice.invalid', source: 'Official', typeNote: 'Text, up to 255 characters (varchar); blank when the contact has no email. Every address is invented and uses the .invalid domain', get: (r: Row) => r.co!.em },
+  { table: 'CON', code: 'CP', description: 'Cell Phone', type: 'text', example: '555-0142', source: 'Official', typeNote: 'Text, up to 10 characters (varchar); blank when none. Invented numbers', get: (r: Row) => r.co!.cp },
+  { table: 'CON', code: 'TL', description: 'Telephone', type: 'text', example: '555-0177', source: 'Official', typeNote: 'Text, up to 10 characters (varchar); blank when none. Invented numbers', get: (r: Row) => r.co!.tl },
+  { table: 'CON', code: 'PC', description: 'Primary Contact', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character (varchar): Y or N', get: (r: Row) => r.co!.pc },
+  { table: 'CON', code: 'OR', description: 'Contact Order', type: 'number', example: '1', source: 'Official', typeNote: 'Number (smallint); 1 is the first contact', get: (r: Row) => r.co!.or },
 ];
 
 export const TST_FIELDS: FieldDef[] = [
@@ -226,11 +226,11 @@ export const TABLES: TableDef[] = [
   { code: 'CRS', description: 'Courses', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Course titles. Follows MST or GRD' },
   { code: 'TCH', description: 'Teachers', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Teacher name and email. A teacher is school code plus teacher number; Db Defs confirms STU TCH links on TCH.SC = STU.SC and TCH.TN = STU.CU, and MST TCH and GRD TCH on SC and TN. Follows STU (the student\'s teacher number, STU.CU, at the student\'s school), MST, CRS or GRD (the class teacher at that class\'s school)' },
   { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH. Linked by Student ID (AHS.ID = STU.ID, from Db Defs); a row is one student, year and school' },
-  { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
-  { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records. Follows IDN' },
+  { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Student ID Numbers in Db Defs. Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields (ID Number, names, Birthdate, State ID ...) are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
+  { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records, one per student (CSE.ID, the Student ID, is its key in Db Defs). Follows IDN' },
   { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },
   { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan. Db Defs links FAP to FOF on ID and SQ (Student ID and plan sequence); the lab keeps the plan sequence internal, not as a field' },
-  { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU' },
+  { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU, linked by Student ID (CON.PID = STU.ID, from Db Defs)' },
   { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
   { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU, linked by Student ID (FLG.PID = STU.ID, from Db Defs). Aeries calls FLG the Red Flag Table; whether a flag is the right health Y/N is a guess' },
   // Real tables from the Beginning Query examples (LIST COL ..., LIST LOC ... and so on). They are listed so that naming

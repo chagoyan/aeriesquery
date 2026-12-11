@@ -75,13 +75,13 @@ export interface AhsRow {
   su: number; // Days of Suspension
 }
 
-/** One special-education record (CSE). A blank exit date (xd) means the record is active. */
+/** One special-education record (CSE), at most one per student as in Aeries (keyed by Student ID). A blank ExitDate (xd) means the record is active. */
 export interface CseRec {
   sc: string;
   sn: number;
-  di: number; // Disability code
-  ed: string; // Entry date, ISO
-  xd: string; // Exit date, ISO, '' when active
+  di: number; // Disability code (varchar 3 in Aeries)
+  ed: string; // EntryDate, ISO
+  xd: string; // ExitDate, ISO, '' when active
 }
 
 /** One 504 plan (FOF). A blank Leave Date (ed) means the plan is active. A student can have more than one plan. */
@@ -104,13 +104,13 @@ export interface FofRec {
 export interface ConRec {
   sc: string;
   sn: number;
-  cd: string; // Record type, P = parent/guardian
-  rl: string; // Relationship code
-  em: string; // Email address, '' when none
-  cp: string; // Mobile phone, '' when none
+  cd: string; // Record Type, P = parent/guardian
+  rl: string; // Relation code
+  em: string; // E-Mail, '' when none
+  cp: string; // Cell Phone, '' when none
   tl: string; // Telephone, '' when none
-  pc: string; // Primary contact, Y or N
-  or: number; // Contact order, 1 first
+  pc: string; // Primary Contact, Y or N
+  or: number; // Contact Order, 1 first
 }
 
 /** One test score record (TST). Part 0 is the overall record. */
