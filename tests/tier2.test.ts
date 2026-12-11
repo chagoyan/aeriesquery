@@ -134,15 +134,15 @@ describe('the ? description suffix', () => {
 describe('math in the field list', () => {
   it('whole numbers divide to whole numbers, and 1.0 makes decimals', () => {
     // 1001: history 76 enrolled, 65 present (see history data)
-    const h = HISTORY.find((x) => x.sn === 1001 && x.sc === '100')!;
-    const o = run('LIST STU AHS STU.SN (( 100 * AHS.PR / AHS.EN )) (( 1.0 * AHS.PR / AHS.EN * 100 )) IF STU.SN = 1001 AND STU.SC = "100"');
+    const h = HISTORY.find((x) => x.sn === 1001 && x.sc === '80')!;
+    const o = run('LIST STU AHS STU.SN (( 100 * AHS.PR / AHS.EN )) (( 1.0 * AHS.PR / AHS.EN * 100 )) IF STU.SN = 1001 AND STU.SC = "80"');
     const r = rows(o)[0];
     expect(r[1]).toBe(String(Math.trunc((100 * h.pr) / h.en)));
     expect(Number(r[2])).toBeCloseTo((100 * h.pr) / h.en, 5);
     expect(r[2]).toMatch(/\.\d+$/);
   });
   it('adds, subtracts and respects precedence and parentheses', () => {
-    const base = 'LIST STU STU.SN IF STU.SN = 1001 AND STU.SC = "100"';
+    const base = 'LIST STU STU.SN IF STU.SN = 1001 AND STU.SC = "80"';
     void base;
     const v = (e: string) => rows(run(`LIST STU (( ${e} )) IF GR = 9`))[0][0];
     expect(v('2 + 3 * 4')).toBe('14');
@@ -192,8 +192,8 @@ describe('AHS, CSE, FOF, FAP data', () => {
       }
       expect(b.ahs!.length).toBe(b.students.length);
     }
-    const h = HISTORY.find((x) => x.sc === '100' && x.sn === 1001)!;
-    const a = PRACTICE.ahs!.find((x) => x.sc === '100' && x.sn === 1001)!;
+    const h = HISTORY.find((x) => x.sc === '80' && x.sn === 1001)!;
+    const a = PRACTICE.ahs!.find((x) => x.sc === '80' && x.sn === 1001)!;
     expect([a.en, a.pr]).toEqual([h.en, h.pr]);
   });
   it('invented IEP and 504 records belong to real students, with plausible dates', () => {

@@ -167,9 +167,8 @@ export interface CrsRec {
 }
 
 /**
- * One teacher (TCH). All values are invented. A teacher is identified by school code plus teacher number, so teacher 21
- * at school 100 and teacher 21 at school 200 are different people (TCH's key fields are SC and TN in the user's
- * Aeries Db Defs print for TCH, 12/11/2026).
+ * One teacher (TCH). All values are invented. A teacher is identified by school code plus teacher number (TCH's key
+ * fields are SC and TN in the user's Aeries Db Defs print for TCH, 12/11/2026). The lab has one school, 80.
  */
 export interface TchRec {
   sc: string; // School

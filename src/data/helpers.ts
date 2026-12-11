@@ -17,7 +17,7 @@ export function stu(
 ): Student {
   // Tier II extras are invented from the other values: a school email, a counselor Staff ID by grade band, and a fluency code.
   const sem = `${fn}.${ln}`.toLowerCase().replace(/[^a-z.]/g, '') + '@practice.invalid';
-  const cns = sc === '200' ? 9201 : gr <= 10 ? 9101 : 9102;
+  const cns = gr <= 10 ? 9101 : 9102;
   const lf = ['L', 'R', 'I', 'E', 'E', 'E', 'E'][sn % 7];
   return { sc, sn, id, ln, fn, mn, sx, gn: sx, gr, bd, pg, cu, sem, cns, lf, tg };
 }

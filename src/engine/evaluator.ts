@@ -278,8 +278,8 @@ const NO_STUDENT: Student = { sc: '', sn: 0, id: 0, ln: '', fn: '', mn: '', sx: 
 
 /**
  * Builds the rows a query works on, one table at a time down the path. A related table joins each row to the
- * records that share the same school code AND student number (STU to GRD, ATT and SEC), so a student number that two
- * schools both use never matches across schools (the user's Db Defs prints confirm SC, SN for SEC, GRD and ATT). TST,
+ * records that share the same school code AND student number (STU to GRD, ATT and SEC), as Aeries does (the user's
+ * Db Defs prints confirm SC, SN for SEC, GRD and ATT). The lab has one school, 80, but every join still carries the school. TST,
  * FOF, FLG, AHS and CON link on Student ID in Aeries (TST.PID, FOF.ID, FLG.PID, AHS.ID, CON.PID = STU.ID), and CSE on
  * IDN.ID; every Student ID here belongs to one student, so school plus student number gives the same rows. SEC reaches MST through the school and
  * section (SC, SE), MST reaches CRS through the course (CN) and TCH through the school and teacher (SC, TN). GRD

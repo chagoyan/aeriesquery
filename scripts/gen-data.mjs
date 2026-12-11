@@ -53,7 +53,7 @@ const EDGE_BIRTHDAYS = {
 const students = [];
 const usedNames = new Set();
 
-function makeStudent(sc, sn, id, grade, edgeIndex) {
+function makeStudent(sc, sn, id, grade, edgeIndex, main) {
   let sx, fn, ln;
   do {
     sx = chance(0.5) ? 'M' : 'F';
@@ -73,33 +73,34 @@ function makeStudent(sc, sn, id, grade, edgeIndex) {
     guardianLast = `${ln}-${pick(LAST)}`;
   }
   const pg = `${pick(GUARDIAN_FIRST)} ${guardianLast}`;
-  const cu = chance(0.12) ? 0 : sc === '100' ? pick([11, 12, 13, 14]) : pick([21, 22]);
-  return { sc, sn, id, ln, fn, mn, sx, gr: grade, bd, pg, cu, tg: '' };
+  // pick() draws once either way, so the extra students' CU stays on the same random sequence.
+  const cu = chance(0.12) ? 0 : main ? pick([11, 12, 13, 14]) : pick([11, 12]);
+  return { sc, sn, id, ln, fn, mn, sx, gr: grade, bd, pg, cu, tg: '', main };
 }
 
-// School 100: 18 per grade. School 200: 2 per grade. Student numbers overlap between schools.
+// One school, 80 (Coalinga High School): 20 students per grade. The first 18 in each grade are numbered
+// 1001 to 1072 and hold the edge birthdays and the forced cases; the other 2 per grade are numbered 1073 to 1080.
+// (Until 12/11/2026 those 8 were a second school; keeping them as a separate group keeps the seeded data unchanged.)
+const SC = '80';
 for (const grade of [9, 10, 11, 12]) {
-  for (let k = 0; k < 18; k++) students.push({ grade, sc: '100', k });
-  for (let k = 0; k < 2; k++) students.push({ grade, sc: '200', k });
+  for (let k = 0; k < 18; k++) students.push({ grade, main: true, k });
+  for (let k = 0; k < 2; k++) students.push({ grade, main: false, k });
 }
 const out = [];
-let sn100 = 1000;
-let sn200 = 1000;
+let snMain = 1000;
+let snExtra = 1072;
 const edgeUsed = { 9: 0, 10: 0, 11: 0, 12: 0 };
 for (const g of [9, 10, 11, 12]) {
   const group = students.filter((s) => s.grade === g);
   for (const s of group) {
     let edge;
-    if (s.sc === '100' && edgeUsed[g] < 3) edge = edgeUsed[g]++;
-    if (s.sc === '100') sn100++;
-    else sn200++;
-    const sn = s.sc === '100' ? sn100 : sn200;
-    const id = (s.sc === '100' ? 700000 : 800000) + sn;
-    out.push(makeStudent(s.sc, sn, id, g, edge));
+    if (s.main && edgeUsed[g] < 3) edge = edgeUsed[g]++;
+    const sn = s.main ? ++snMain : ++snExtra;
+    out.push(makeStudent(SC, sn, 700000 + sn, g, edge, s.main));
   }
 }
 
-// Inactive records: 8 of 80, spread across grades and both schools.
+// Inactive records: 8 of 80, spread across grades.
 const inactiveIdx = new Set();
 while (inactiveIdx.size < 8) inactiveIdx.add(Math.floor(rnd() * out.length));
 for (const i of inactiveIdx) {
@@ -109,7 +110,7 @@ for (const i of inactiveIdx) {
   s.tg = 'I';
 }
 
-out.sort((a, b) => (a.sc === b.sc ? a.sn - b.sn : a.sc < b.sc ? -1 : 1));
+out.sort((a, b) => a.sn - b.sn);
 
 const lines = out.map(
   (s) =>
@@ -165,8 +166,8 @@ const shuffle = (arr) => {
 };
 const subjectOf = (cn) => cn[0];
 const grades = [];
-// The student who gets two F marks in marking period 1: first active grade 11 student at school 100.
-const twoF = out.find((s) => s.sc === '100' && s.gr === 11 && s.tg === '');
+// The student who gets two F marks in marking period 1: first active grade 11 student numbered 1001 to 1072.
+const twoF = out.find((s) => s.main && s.gr === 11 && s.tg === '');
 for (const s of out) {
   const eligible = COURSES.filter((c) => c[2].includes(s.gr));
   // English, math, science, history, plus two electives.
@@ -226,7 +227,7 @@ const nb = focusU[0];
 for (const dt of ['2026-11-13', '2026-11-17']) {
   if (!att.some((a) => a.sc === nb.sc && a.sn === nb.sn && a.dt === dt)) att.push({ sc: nb.sc, sn: nb.sn, dt, al: 'U' });
 }
-att.sort((a, b) => (a.sc === b.sc ? a.sn - b.sn : a.sc < b.sc ? -1 : 1) || (a.dt < b.dt ? -1 : 1));
+att.sort((a, b) => a.sn - b.sn || (a.dt < b.dt ? -1 : 1));
 
 // Phase 4: seeded attendance-history figures (days present and days enrolled over the reporting window),
 // plus six forced students so every required capstone case exists in the practice data.
@@ -242,7 +243,7 @@ const FORCED = [
   { f: 2, en: W, pr: Math.round(W * 0.78) }, // two Fs, low attendance
   { f: 2, en: 0, pr: 0 }, // zero days enrolled, two Fs
 ];
-const forcedStudents = activeOut.filter((s) => s !== twoF && s.sc === '100').filter((_, i) => i % 6 === 1).slice(0, FORCED.length);
+const forcedStudents = activeOut.filter((s) => s !== twoF && s.main).filter((_, i) => i % 6 === 1).slice(0, FORCED.length);
 const hist = new Map();
 FORCED.forEach((c, i) => {
   const s = forcedStudents[i];

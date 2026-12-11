@@ -61,10 +61,10 @@ describe('the join key is school code plus student number', () => {
       ['10001', '3', '3320'],
     ]);
   });
-  it('holds on the second data set too', () => {
+  it('on the check data, student 1 gets only their own grade records', () => {
     const out = run('LIST STU GRD STU.ID GRD.M1 IF STU.SN = 1', { bundle: BUNDLE_B });
-    expect(col(out, 'STU.ID')).toEqual(['40001', '40001', '30001', '30001']);
-    expect(col(out, 'GRD.M1')).toEqual(['A', 'A-', 'F', 'B+']);
+    expect(col(out, 'STU.ID')).toEqual(['30001', '30001']);
+    expect(col(out, 'GRD.M1')).toEqual(['F', 'B+']);
   });
   it('attendance joins the same way', () => {
     expect(table(run('LIST STU ATT STU.ID ATT.DT ATT.AL IF STU.ID = 20001'))).toEqual([['20001', '11/16/2026', 'U']]);

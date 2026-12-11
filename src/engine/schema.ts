@@ -27,7 +27,7 @@ export function usToIso(us: string): string | null {
 // Aeries screen and are confirmed, with their data types, by the user's Aeries Db Defs print for STU (12/08/2026).
 // Example values are invented.
 export const STU_FIELDS: FieldDef[] = [
-  { table: 'STU', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here', get: (r: Row) => r.s.sc },
+  { table: 'STU', code: 'SC', description: 'School', type: 'text', example: '80', source: 'Official', typeNote: 'Number (smallint) in Aeries; 80 (Coalinga High School), the lab\'s one school', get: (r: Row) => r.s.sc },
   { table: 'STU', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int)', get: (r: Row) => r.s.sn },
   { table: 'STU', code: 'LN', description: 'Last Name', type: 'text', example: 'Abbott', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.ln },
   { table: 'STU', code: 'FN', description: 'First Name', type: 'text', example: 'Allan', source: 'Official', typeNote: 'Text, up to 100 characters', get: (r: Row) => r.s.fn },
@@ -77,14 +77,14 @@ export const ATT_FIELDS: FieldDef[] = [
 // (12/11/2026). School codes are smallint in Aeries; the lab keeps them as text, as it does STU.SC. MST.SM values
 // Y, F and S are confirmed by the user's Aeries (12/11/2026). Every value in the practice data is invented.
 export const SEC_FIELDS: FieldDef[] = [
-  { table: 'SEC', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here. Links to STU.SC and MST.SC', get: (r: Row) => r.sec!.sc },
+  { table: 'SEC', code: 'SC', description: 'School', type: 'text', example: '80', source: 'Official', typeNote: 'Number (smallint) in Aeries; 80 (Coalinga High School), the lab\'s one school. Links to STU.SC and MST.SC', get: (r: Row) => r.sec!.sc },
   { table: 'SEC', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int); links to STU.SN', get: (r: Row) => r.sec!.sn },
   { table: 'SEC', code: 'SE', description: 'Section#', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); links to MST.SE at the same school', get: (r: Row) => r.sec!.se },
   { table: 'SEC', code: 'CN', description: 'Course ID', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar): the section\'s course; links to CRS.CN', get: (r: Row) => r.sec!.cn },
 ];
 
 export const MST_FIELDS: FieldDef[] = [
-  { table: 'MST', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here', get: (r: Row) => r.m!.sc },
+  { table: 'MST', code: 'SC', description: 'School', type: 'text', example: '80', source: 'Official', typeNote: 'Number (smallint) in Aeries; 80 (Coalinga High School), the lab\'s one school', get: (r: Row) => r.m!.sc },
   { table: 'MST', code: 'SE', description: 'Section#', type: 'number', example: '12', source: 'Official', typeNote: 'Number (smallint); school plus section identifies a section', get: (r: Row) => r.m!.se },
   { table: 'MST', code: 'CN', description: 'Course#', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN', get: (r: Row) => r.m!.cn },
   { table: 'MST', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the same school', get: (r: Row) => r.m!.tn },
@@ -99,7 +99,7 @@ export const CRS_FIELDS: FieldDef[] = [
 ];
 
 export const TCH_FIELDS: FieldDef[] = [
-  { table: 'TCH', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here. School plus teacher number identifies a teacher, so school 100 and school 200 can both have a teacher 21', get: (r: Row) => r.t!.sc },
+  { table: 'TCH', code: 'SC', description: 'School', type: 'text', example: '80', source: 'Official', typeNote: 'Number (smallint) in Aeries; 80 (Coalinga High School), the lab\'s one school. School plus teacher number identifies a teacher', get: (r: Row) => r.t!.sc },
   { table: 'TCH', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint)', get: (r: Row) => r.t!.tn },
   { table: 'TCH', code: 'TE', description: 'Teacher name', type: 'text', example: 'Ms. Elm', source: 'Official', typeNote: 'Text, up to 30 characters (nvarchar); the display name', get: (r: Row) => r.t!.te },
   { table: 'TCH', code: 'TF', description: 'First Name', type: 'text', example: 'Elena', source: 'Official', typeNote: 'Text, up to 20 characters (nvarchar). Invented', get: (r: Row) => r.t!.tf },
@@ -118,7 +118,7 @@ export const ACCOMMODATIONS: Record<string, string> = { '01': 'Extended time', '
 
 export const AHS_FIELDS: FieldDef[] = [
   { table: 'AHS', code: 'YR', description: 'Year', type: 'text', example: '2026-2027', source: 'Official', typeNote: 'Text, up to 9 characters (varchar), written "2026-2027" in queries', get: (r: Row) => r.ah!.yr },
-  { table: 'AHS', code: 'SCL', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here', get: (r: Row) => r.ah!.scl },
+  { table: 'AHS', code: 'SCL', description: 'School', type: 'text', example: '80', source: 'Official', typeNote: 'Number (smallint) in Aeries; 80 (Coalinga High School), the lab\'s one school', get: (r: Row) => r.ah!.scl },
   { table: 'AHS', code: 'EN', description: 'Enrolled', type: 'number', example: '76', source: 'Official', typeNote: 'Number (smallint): days enrolled, the denominator of an attendance percent', get: (r: Row) => r.ah!.en },
   { table: 'AHS', code: 'PR', description: 'Present', type: 'number', example: '70', source: 'Official', typeNote: 'Number (smallint): days present', get: (r: Row) => r.ah!.pr },
   { table: 'AHS', code: 'AB', description: 'Absences', type: 'number', example: '6', source: 'Official', typeNote: 'Number (smallint); EN minus PR in this lab', get: (r: Row) => r.ah!.ab },

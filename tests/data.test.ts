@@ -17,12 +17,9 @@ describe('bundled practice data', () => {
     expect(ids.size).toBe(80);
   });
 
-  it('has two schools whose student numbers overlap', () => {
-    const schools = new Set(STUDENTS.map((s) => s.sc));
-    expect([...schools].sort()).toEqual(['100', '200']);
-    const a = new Set(STUDENTS.filter((s) => s.sc === '100').map((s) => s.sn));
-    const overlap = STUDENTS.filter((s) => s.sc === '200' && a.has(s.sn));
-    expect(overlap.length).toBeGreaterThan(0);
+  it('has one school, 80, with student numbers 1001 to 1080', () => {
+    expect(new Set(STUDENTS.map((s) => s.sc))).toEqual(new Set(['80']));
+    expect(STUDENTS.map((s) => s.sn)).toEqual(Array.from({ length: 80 }, (_, i) => 1001 + i));
   });
 
   it('has grades 9 to 12 only, 20 students each', () => {
@@ -113,11 +110,8 @@ describe('Phase 2 practice data: grades', () => {
     expect([...fs.values()].some((n) => n === 2)).toBe(true);
     expect(fs.size).toBeGreaterThan(5);
   });
-  it('has students with overlapping student numbers at both schools who each have grade records', () => {
-    const s200 = STUDENTS.filter((s) => s.sc === '200');
-    const shared = s200.filter((s) => STUDENTS.some((t) => t.sc === '100' && t.sn === s.sn));
-    expect(shared.length).toBeGreaterThan(0);
-    expect(shared.every((s) => GRADES.some((g) => g.sc === '200' && g.sn === s.sn))).toBe(true);
+  it('every grade record is at school 80', () => {
+    expect(GRADES.every((g) => g.sc === '80')).toBe(true);
   });
 });
 
@@ -149,9 +143,9 @@ describe('Phase 2 practice data: attendance', () => {
     expect(ATTENDANCE.some((a) => a.dt === '2026-11-13' && a.al === 'U')).toBe(true);
     expect(ATTENDANCE.some((a) => a.dt === '2026-11-17' && a.al === 'U')).toBe(true);
   });
-  it('the check data has records for both schools that share student number 1', () => {
-    expect(CHECK_GRADES.some((g) => g.sc === '100' && g.sn === 1)).toBe(true);
-    expect(CHECK_GRADES.some((g) => g.sc === '200' && g.sn === 1)).toBe(true);
+  it('every attendance record is at school 80, and the check data is too, with codes from the ABS list', () => {
+    expect(ATTENDANCE.every((a) => a.sc === '80')).toBe(true);
+    expect([...CHECK_GRADES, ...CHECK_ATT].every((r) => r.sc === '80')).toBe(true);
     expect(CHECK_ATT.every((a) => codes.has(a.al))).toBe(true);
   });
 });

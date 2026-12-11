@@ -63,7 +63,7 @@ describe('table chains', () => {
     expect(r.slice(0, firstRows.length)).toEqual(firstRows);
   });
   it('the full chain STU SEC MST CRS TCH returns title, teacher and email', () => {
-    const o = run('LIST STU SEC MST CRS TCH STU.LN MST.PD CRS.CO TCH.TE TCH.EM IF STU.SN = 1001 AND STU.SC = 100');
+    const o = run('LIST STU SEC MST CRS TCH STU.LN MST.PD CRS.CO TCH.TE TCH.EM IF STU.SN = 1001 AND STU.SC = 80');
     expect(o.ok).toBe(true);
     expect(rows(o)).toEqual([
       ['Carson', '1', 'English 9', 'Ms. Alder', 'alder@practice.invalid'],
@@ -75,7 +75,7 @@ describe('table chains', () => {
     ]);
   });
   it('GRD can be followed by CRS and TCH', () => {
-    const o = run('LIST STU GRD CRS TCH STU.LN GRD.M1 CRS.CO TCH.TE IF STU.SN = 1001 AND STU.SC = 100 AND GRD.PD = 2');
+    const o = run('LIST STU GRD CRS TCH STU.LN GRD.M1 CRS.CO TCH.TE IF STU.SN = 1001 AND STU.SC = 80 AND GRD.PD = 2');
     expect(rows(o)).toEqual([['Carson', 'C+', 'Algebra 1', 'Ms. Elm']]);
     expect(o.result!.join).toMatchObject({ noun: 'grade' });
   });
@@ -127,10 +127,10 @@ describe('table chains', () => {
     expect(rows(f).every((r) => r[2] === 'F')).toBe(true);
     expect(rows(s).length + rows(f).length + rows(y).length).toBe(run('LIST STU SEC MST STU.LN').result!.rows.length);
   });
-  it('a student number used by two schools joins only within its own school', () => {
+  it('a student\'s classes join on school and student number, so student 1 gets only their own classes', () => {
     const o = run('LIST STU SEC MST CRS STU.SC STU.LN MST.CN CRS.CO IF STU.SN = 1', CHECK, true);
-    const sc200 = o.result!.rows.filter((r) => r.cells[0] === '200').map((r) => r.cells[1]);
-    expect(new Set(sc200)).toEqual(new Set(['Bell']));
+    expect(o.result!.rows.length).toBe(CHECK.grades.filter((g) => g.sn === 1).length);
+    expect(new Set(o.result!.rows.map((r) => r.cells[0] + ' ' + r.cells[1]))).toEqual(new Set(['80 Sosa']));
   });
   it('KEEP and SKIP still refuse a related table', () => {
     expect(runQuery('KEEP STU SEC IF STU.GR = 9', { includeInactive: false, today: LAB_TODAY, data: PRACTICE.students }).ok).toBe(false);

@@ -85,7 +85,7 @@ describe('fix 1: teachers are school code plus teacher number', () => {
       ['Ms. Twohundred', '1'],
     ]);
   });
-  it('the practice and check data give each school its own teachers, and every teacher reference resolves at its own school', () => {
+  it('in the practice and check data every teacher reference resolves at its own school', () => {
     for (const b of [PRACTICE, CHECK]) {
       const keys = b.tch!.map((t) => `${t.sc}-${t.tn}`);
       expect(new Set(keys).size).toBe(keys.length);
@@ -94,10 +94,6 @@ describe('fix 1: teachers are school code plus teacher number', () => {
       for (const g of b.grades) expect(has(g.sc, g.tn), `grade ${g.sc}-${g.sn} teacher ${g.tn}`).toBe(true);
       for (const s of b.students) if (s.cu !== 0) expect(has(s.sc, s.cu), `student ${s.sc}-${s.sn} CU ${s.cu}`).toBe(true);
     }
-    // The case the key exists for: the same number at both schools, held by different people.
-    const t100 = PRACTICE.tch!.find((t) => t.sc === '100' && t.tn === 21)!;
-    const t200 = PRACTICE.tch!.find((t) => t.sc === '200' && t.tn === 21)!;
-    expect(t100.te).not.toBe(t200.te);
   });
 });
 
@@ -406,9 +402,9 @@ describe('third review D: the panel and an AHS percentage query agree', () => {
     expect(HISTORY).toHaveLength(PRACTICE.students.length);
     for (const h of HISTORY) expect([rows.get(key(h))?.en, rows.get(key(h))?.pr]).toEqual([h.en, h.pr]);
   });
-  it('for Brandon Carson (100-1001: 65 present of 76) the query gives 85.526316 and the panel 85.5', () => {
+  it('for Brandon Carson (80-1001: 65 present of 76) the query gives 85.526316 and the panel 85.5', () => {
     // 1.0 * 65 / 76 * 100 = 85.5263157..., six places 85.526316; the panel rounds 650 / 7.6 to one decimal: 85.5.
-    const q = run('LIST STU AHS STU.NM (( 1.0 * AHS.PR/AHS.EN * 100 )) IF AHS.EN # 0 AND STU.SC = "100" AND STU.SN = 1001', PRACTICE);
+    const q = run('LIST STU AHS STU.NM (( 1.0 * AHS.PR/AHS.EN * 100 )) IF AHS.EN # 0 AND STU.SC = "80" AND STU.SN = 1001', PRACTICE);
     expect(cells(q)).toEqual([['Carson, Brandon', '85.526316']]);
     expect(percentText(65, 76)).toBe('85.5');
   });
