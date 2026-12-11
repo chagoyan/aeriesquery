@@ -75,7 +75,7 @@ export const ATT_FIELDS: FieldDef[] = [
 
 // SEC, MST, CRS and TCH. Codes, descriptions and types are from the user's Aeries Db Defs prints for each table
 // (12/11/2026). School codes are smallint in Aeries; the lab keeps them as text, as it does STU.SC. MST.SM values
-// F, S and Y are guessed from Aeries sample queries and results. Every value is invented.
+// Y, F and S are confirmed by the user's Aeries (12/11/2026). Every value in the practice data is invented.
 export const SEC_FIELDS: FieldDef[] = [
   { table: 'SEC', code: 'SC', description: 'School', type: 'text', example: '100', source: 'Official', typeNote: 'Number (smallint) in Aeries; a fictional school code here. Links to STU.SC and MST.SC', get: (r: Row) => r.sec!.sc },
   { table: 'SEC', code: 'SN', description: 'Student#', type: 'number', example: '1001', source: 'Official', typeNote: 'Number (int); links to STU.SN', get: (r: Row) => r.sec!.sn },
@@ -88,7 +88,7 @@ export const MST_FIELDS: FieldDef[] = [
   { table: 'MST', code: 'CN', description: 'Course#', type: 'text', example: '2210', source: 'Official', typeNote: 'Text, up to 6 characters (varchar); links to CRS.CN', get: (r: Row) => r.m!.cn },
   { table: 'MST', code: 'TN', description: 'Teacher#', type: 'number', example: '31', source: 'Official', typeNote: 'Number (smallint); links to TCH.TN at the same school', get: (r: Row) => r.m!.tn },
   { table: 'MST', code: 'PD', description: 'Period', type: 'number', example: '2', source: 'Official', typeNote: 'Number (smallint), 1 to 8 here', get: (r: Row) => r.m!.pd },
-  { table: 'MST', code: 'SM', description: 'Semester', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character: Y (year), F (fall) or S (spring). The values are Simulator-assumed: Aeries queries use F for the fall term, and Y and S are from a sample result. Which course gets which value is invented', get: (r: Row) => r.m!.sm },
+  { table: 'MST', code: 'SM', description: 'Semester', type: 'text', example: 'Y', source: 'Official', typeNote: 'Text, 1 character: Y, F or S, the values the user\'s Aeries uses (12/11/2026). Y is year-long, F fall and S spring (F for fall is from Aeries queries; the other meanings are the lab\'s reading). Which course gets which value is invented', get: (r: Row) => r.m!.sm },
   { table: 'MST', code: 'RM', description: 'Room#', type: 'text', example: '104', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented rooms', get: (r: Row) => r.m!.rm },
 ];
 

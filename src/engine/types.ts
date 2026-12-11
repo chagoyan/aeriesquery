@@ -156,7 +156,7 @@ export interface MstRec {
   pd: number;
   cn: string;
   tn: number;
-  sm: string; // Term: Y (year) or S (semester)
+  sm: string; // Semester: Y (year-long), F (fall) or S (spring)
   rm: string; // Room
 }
 
