@@ -81,20 +81,20 @@ export interface CseRec {
   xd: string; // Exit date, ISO, '' when active
 }
 
-/** One 504 plan (FOF). A blank exit date (ed) means the plan is active. A student can have more than one plan. */
+/** One 504 plan (FOF). A blank Leave Date (ed) means the plan is active. A student can have more than one plan. */
 export interface FofRec {
   sc: string;
   sn: number;
   /**
-   * Plan number within the student, starting at 1 in date order. With sc and sn it is the lab's internal link from an
-   * accommodation (FAP) to its plan. It is not a field (Simulator-assumed: Aeries does not document how FAP links to FOF).
+   * Plan number within the student, starting at 1 in date order. With sc and sn it links an accommodation (FAP) to its
+   * plan. It plays the part of FOF.SQ (Seq): the user's Db Defs prints link FAP to FOF on ID and SQ. It is not a field here.
    */
   plan: number;
-  mt: string; // Meeting type
-  sd: string; // Start date, ISO
-  ed: string; // Exit date, ISO, '' when active
-  md: string; // Meeting date, ISO
-  rd: string; // Next review date, ISO
+  mt: string; // Meeting Type
+  sd: string; // Effective Date, ISO
+  ed: string; // Leave Date, ISO, '' when active
+  md: string; // Meeting Date, ISO
+  rd: string; // Next Review Date, ISO
 }
 
 /** One contact (CON): a parent or guardian of a student. Phones and emails are invented and unusable. */
@@ -125,8 +125,8 @@ export interface TstRec {
 export interface FlgRec {
   sc: string;
   sn: number;
-  tc: string; // Flag type code
-  tx: string; // Flag text
+  tc: string; // Tbl (FLG.TC); 'M' is invented
+  tx: string; // Flag text: the lab's own field, not in the Db Defs print for FLG
   co: string; // Comment
 }
 
@@ -134,9 +134,9 @@ export interface FlgRec {
 export interface FapRec {
   sc: string;
   sn: number;
-  plan: number; // the plan this accommodation belongs to (internal link, not a field)
-  cd: string; // Accommodation code
-  ac: string; // Accommodation details
+  plan: number; // the plan this accommodation belongs to (FAP.SQ in Aeries; internal here, not a field)
+  cd: string; // Accommodation Code
+  ac: string; // Accommodation Detail
 }
 
 /** One student-class record (SEC): which section a student is in. */

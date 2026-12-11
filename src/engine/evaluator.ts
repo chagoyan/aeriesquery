@@ -280,8 +280,8 @@ const NO_STUDENT: Student = { sc: '', sn: 0, id: 0, ln: '', fn: '', mn: '', sx: 
  * Builds the rows a query works on, one table at a time down the path. A related table joins each row to the
  * records that share the same school code AND student number (STU to GRD, ATT and SEC), so a student number that two
  * schools both use never matches across schools (the user's Db Defs prints confirm SC, SN for SEC and GRD; the other
- * tables follow them, Simulator-assumed). TST links on Student ID in Aeries (TST.PID = STU.ID); every Student ID here
- * belongs to one student, so school plus student number gives the same rows. SEC reaches MST through the school and
+ * tables follow them, Simulator-assumed). TST, FOF and FLG link on Student ID in Aeries (TST.PID, FOF.ID, FLG.PID =
+ * STU.ID); every Student ID here belongs to one student, so school plus student number gives the same rows. SEC reaches MST through the school and
  * section (SC, SE), MST reaches CRS through the course (CN) and TCH through the school and teacher (SC, TN). GRD
  * carries its own CN and TN, so CRS and TCH can follow it. A row with no matching record is dropped, so a student with no related records gives no rows.
  * The Include Inactive box limits the STU side only (Simulator-assumed).
@@ -387,8 +387,8 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
       for (const r of rows) for (const fl of by.get(key(r.s.sc, r.s.sn)) ?? []) next.push({ ...r, fl });
     } else if (t === 'FAP') {
       // FAP follows FOF, and each accommodation belongs to one plan: same school, student number and plan number. The plan
-      // number is internal to this lab (Simulator-assumed link), so a student's ended plan never lends its accommodations
-      // to the active one.
+      // number stands in for SQ (Db Defs links FAP to FOF on ID and SQ), so a student's ended plan never lends its
+      // accommodations to the active one.
       const planKey = (x: { sc: string; sn: number; plan: number }) => `${key(x.sc, x.sn)}\u0001${x.plan}`;
       const by = new Map<string, FapRec[]>();
       for (const fp of opts.fap ?? []) by.set(planKey(fp), [...(by.get(planKey(fp)) ?? []), fp]);

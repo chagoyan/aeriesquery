@@ -109,7 +109,8 @@ export const TCH_FIELDS: FieldDef[] = [
 ];
 
 // AHS, IDN, CSE, FOF, FAP. Codes come from the field lists Manuel supplied and from Aeries example queries (Attendance,
-// Special Education queries). Meanings and types are Simulator-assumed; all values are invented.
+// Special Education queries). FOF and FAP descriptions and types are from the user's Aeries Db Defs prints (12/11/2026);
+// AHS and CSE meanings and types are Simulator-assumed. All values, and the MT and CD code lists, are invented.
 export const DISABILITY: Record<string, string> = { '250': 'Speech or language impairment', '280': 'Other health impairment', '290': 'Orthopedic impairment', '310': 'Specific learning disability' };
 export const MEETING_TYPES: Record<string, string> = { I: 'Initial', A: 'Annual', R: 'Review' };
 export const ACCOMMODATIONS: Record<string, string> = { '01': 'Extended time', '02': 'Preferential seating', '03': 'Breaks as needed', '04': 'Copy of notes' };
@@ -133,16 +134,16 @@ export const CSE_FIELDS: FieldDef[] = [
 ];
 
 export const FOF_FIELDS: FieldDef[] = [
-  { table: 'FOF', code: 'MT', description: 'Meeting type', type: 'text', example: 'A', source: 'Aeries-hosted', typeNote: 'Text: I, A or R (Simulator-assumed). Use MT? for the description', get: (r: Row) => r.fo!.mt, describe: (v) => MEETING_TYPES[String(v)] ?? '' },
-  { table: 'FOF', code: 'SD', description: 'Start date', type: 'date', example: '10/02/2025', source: 'Aeries-hosted', typeNote: 'Date', get: (r: Row) => r.fo!.sd },
-  { table: 'FOF', code: 'ED', description: 'Exit date', type: 'date', example: '(blank)', source: 'Aeries-hosted', typeNote: 'Date; blank while the 504 plan is active', get: (r: Row) => r.fo!.ed },
-  { table: 'FOF', code: 'MD', description: 'Meeting date', type: 'date', example: '10/02/2025', source: 'Aeries-hosted', typeNote: 'Date', get: (r: Row) => r.fo!.md },
-  { table: 'FOF', code: 'RD', description: 'Review date', type: 'date', example: '10/02/2026', source: 'Aeries-hosted', typeNote: 'Date; the next review', get: (r: Row) => r.fo!.rd },
+  { table: 'FOF', code: 'MT', description: 'Meeting Type', type: 'text', example: 'A', source: 'Official', typeNote: 'Text, up to 6 characters (nvarchar). The values I, A and R are Simulator-assumed. Use MT? for the description', get: (r: Row) => r.fo!.mt, describe: (v) => MEETING_TYPES[String(v)] ?? '' },
+  { table: 'FOF', code: 'SD', description: 'Effective Date', type: 'date', example: '10/02/2025', source: 'Official', typeNote: 'Date (datetime); when the 504 plan starts', get: (r: Row) => r.fo!.sd },
+  { table: 'FOF', code: 'ED', description: 'Leave Date', type: 'date', example: '(blank)', source: 'Official', typeNote: 'Date (datetime); blank while the 504 plan is active', get: (r: Row) => r.fo!.ed },
+  { table: 'FOF', code: 'MD', description: 'Meeting Date', type: 'date', example: '10/02/2025', source: 'Official', typeNote: 'Date (datetime)', get: (r: Row) => r.fo!.md },
+  { table: 'FOF', code: 'RD', description: 'Next Review Date', type: 'date', example: '10/02/2026', source: 'Official', typeNote: 'Date (datetime)', get: (r: Row) => r.fo!.rd },
 ];
 
 export const FAP_FIELDS: FieldDef[] = [
-  { table: 'FAP', code: 'CD', description: 'Accommodation code', type: 'text', example: '01', source: 'Aeries-hosted', typeNote: 'Text. Invented codes; use CD? for the description', get: (r: Row) => r.fp!.cd, describe: (v) => ACCOMMODATIONS[String(v)] ?? '' },
-  { table: 'FAP', code: 'AC', description: 'Accommodation details', type: 'text', example: 'Extended time on tests', source: 'Aeries-hosted', typeNote: 'Text', get: (r: Row) => r.fp!.ac },
+  { table: 'FAP', code: 'CD', description: 'Accommodation Code', type: 'text', example: '01', source: 'Official', typeNote: 'Text, up to 6 characters (varchar). Invented codes; use CD? for the description', get: (r: Row) => r.fp!.cd, describe: (v) => ACCOMMODATIONS[String(v)] ?? '' },
+  { table: 'FAP', code: 'AC', description: 'Accommodation Detail', type: 'text', example: 'Extended time on tests', source: 'Official', typeNote: 'Text, any length (nvarchar max)', get: (r: Row) => r.fp!.ac },
 ];
 
 export const CON_FIELDS: FieldDef[] = [
@@ -164,9 +165,9 @@ export const TST_FIELDS: FieldDef[] = [
 ];
 
 export const FLG_FIELDS: FieldDef[] = [
-  { table: 'FLG', code: 'TC', description: 'Flag type', type: 'text', example: 'M', source: 'Aeries-hosted', typeNote: 'Text code (Simulator-assumed). The practice data uses M for a medical alert', get: (r: Row) => r.fl!.tc },
-  { table: 'FLG', code: 'TX', description: 'Flag text', type: 'text', example: 'Medical alert on file', source: 'Aeries-hosted', typeNote: 'Text. The practice data holds no health details', get: (r: Row) => r.fl!.tx },
-  { table: 'FLG', code: 'CO', description: 'Comment', type: 'text', example: '(blank)', source: 'Aeries-hosted', typeNote: 'Text; always blank in the practice data', get: (r: Row) => r.fl!.co },
+  { table: 'FLG', code: 'TC', description: 'Tbl', type: 'text', example: 'M', source: 'Official', typeNote: 'Text, up to 4 characters (varchar). Aeries describes it as Tbl, so it probably names a table; the value M for a medical alert is invented', get: (r: Row) => r.fl!.tc },
+  { table: 'FLG', code: 'TX', description: 'Flag text', type: 'text', example: 'Medical alert on file', source: 'Assumed', typeNote: 'Text. Not in the user\'s Db Defs print for FLG (12/11/2026): this field is the lab\'s own. The practice data holds no health details', get: (r: Row) => r.fl!.tx },
+  { table: 'FLG', code: 'CO', description: 'Comment', type: 'text', example: '(blank)', source: 'Official', typeNote: 'Text, any length (nvarchar max); always blank in the practice data', get: (r: Row) => r.fl!.co },
 ];
 
 export const RELATIONSHIPS: Record<string, string> = { M: 'Mother', F: 'Father', G: 'Guardian' };
@@ -227,11 +228,11 @@ export const TABLES: TableDef[] = [
   { code: 'AHS', description: 'Attendance History', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Yearly attendance totals. Follows STU or TCH' },
   { code: 'IDN', description: 'ID Number link', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Links to the student by Student ID (IDN.ID = STU.ID, from Db Defs). Its own fields are not simulated. Aeries example queries put it before CSE (STU IDN CSE)' },
   { code: 'CSE', description: 'Special Education', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: 'Special education records. Follows IDN' },
-  { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU' },
-  { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan (linked by a plan number internal to this lab, Simulator-assumed)' },
+  { code: 'FOF', description: '504 Plans', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: '504 plans. Follows STU, linked by Student ID (FOF.ID = STU.ID, from Db Defs)' },
+  { code: 'FAP', description: '504 Accommodations', simulated: true, relatedToStu: false, source: 'Aeries-hosted', note: '504 accommodations. Follows FOF; each accommodation belongs to one plan. Db Defs links FAP to FOF on ID and SQ (Student ID and plan sequence); the lab keeps the plan sequence internal, not as a field' },
   { code: 'CON', description: 'Contacts', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Parents and guardians: email, phones, primary contact. Follows STU' },
   { code: 'TST', description: 'Test Scores', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Test records such as the Summative ELPAC (TST.ID = ELPAC, TST.PT = 0, level in TST.PL). Follows STU, linked by Student ID (TST.PID = STU.ID, from Db Defs)' },
-  { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU. Whether a flag is the right health Y/N is a guess' },
+  { code: 'FLG', description: 'Medical Alerts (Flags)', simulated: true, relatedToStu: true, source: 'Aeries-hosted', note: 'Medical alert flags. Follows STU, linked by Student ID (FLG.PID = STU.ID, from Db Defs). Aeries calls FLG the Red Flag Table; whether a flag is the right health Y/N is a guess' },
   // Real tables from the Beginning Query examples (LIST COL ..., LIST LOC ... and so on). They are listed so that naming
   // one says "not simulated" instead of "Invalid table code". Their descriptions paraphrase those examples, not the
   // Aeries Tables list, which the lab has not seen for them.
