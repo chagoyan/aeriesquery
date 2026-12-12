@@ -104,7 +104,7 @@ export function insertToken(text: string, caret: number, kind: InsertKind, token
         }
         if (last >= 0 && up[last].endsWith('?')) return hint(`${up[last]} already shows descriptions.`);
         if (last >= 0) {
-          const m = /^(?:([A-Z]{3})\.)?([A-Z0-9]+)$/.exec(up[last]);
+          const m = /^(?:([A-Z]{3,4})\.)?([A-Z0-9]+)$/.exec(up[last]);
           if (m && lookupField((m[1] ?? up[1]) as TableCode, m[2])?.describe) {
             const next = text.slice(0, toks[last].end) + '?' + text.slice(toks[last].end);
             return { text: next, caret: caret > toks[last].end ? caret + 1 : caret };
@@ -115,7 +115,7 @@ export function insertToken(text: string, caret: number, kind: InsertKind, token
       }
       let base: string | null = null;
       for (let i = fieldsStart; i < fieldsEnd; i++) {
-        const m = /^(?:([A-Z]{3})\.)?([A-Z0-9]+)$/.exec(up[i]);
+        const m = /^(?:([A-Z]{3,4})\.)?([A-Z0-9]+)$/.exec(up[i]);
         if (!m) continue;
         const tb = (m[1] ?? up[1]) as TableCode;
         if (lookupField(tb, m[2])?.type === 'date') base = up[i];

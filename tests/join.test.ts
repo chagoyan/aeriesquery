@@ -85,7 +85,7 @@ describe('marks: contains and equals return different rows', () => {
   });
   it('the D/F/I example from the Aeries query bank works with :', () => {
     const out = run('LIST STU GRD STU.ID GRD.M1 IF GRD.M1 : D OR GRD.M1 : F OR GRD.M1 : I', { bundle: BUNDLE_B });
-    expect(new Set(col(out, 'GRD.M1'))).toEqual(new Set(['F', 'D', 'I']));
+    expect(new Set(col(out, 'GRD.M1'))).toEqual(new Set(['F', 'D', 'IP'])); // IP (in progress) contains I
   });
 });
 
@@ -134,14 +134,14 @@ describe('TOTAL over two tables', () => {
   });
   it('grouped totals count records per group', () => {
     expect(table(run('TOTAL STU ATT STU.ID BY STU.ID IF ATT.AL = U'))).toEqual([
-      ['10001', '1'],
-      ['10003', '2'],
-      ['20001', '1'],
+      ['1', '10001'],
+      ['2', '10003'],
+      ['1', '20001'],
     ]);
     expect(table(run('TOTAL STU GRD GRD.PD BY GRD.PD IF GRD.M1 = F'))).toEqual([
       ['1', '1'],
-      ['2', '1'],
-      ['5', '1'],
+      ['1', '2'],
+      ['1', '5'],
     ]);
   });
   it('an overall count over all active grade records is 7, and 8 with inactive', () => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { runQuery } from '../engine/evaluator';
+import { bundleOptions, runQuery } from '../engine/evaluator';
 import { insertToken } from '../engine/insert';
 import type { InsertKind } from '../engine/insert';
 import { nextStep } from '../engine/nextStep';
@@ -156,7 +156,7 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
         setResult(null);
         return;
       }
-      const fr = runKeepSkip(text, { includeInactive, today: LAB_TODAY, data: PRACTICE.students, grades: PRACTICE.grades, att: PRACTICE.att, sec: PRACTICE.sec, mst: PRACTICE.mst, crs: PRACTICE.crs, tch: PRACTICE.tch, ahs: PRACTICE.ahs, cse: PRACTICE.cse, fof: PRACTICE.fof, fap: PRACTICE.fap, con: PRACTICE.con, tst: PRACTICE.tst, flg: PRACTICE.flg, restrict });
+      const fr = runKeepSkip(text, bundleOptions(PRACTICE, includeInactive, LAB_TODAY, restrict));
       setDiagnostics(fr.diagnostics);
       if (fr.ok && fr.entry && fr.result) {
         addFilter(fr.entry);
@@ -176,7 +176,7 @@ export function Lab({ filters, restrict, inView, addFilter, resetFilters }: LabP
     }
     setResultKind('query');
     setPreviewNote(null);
-    const out = runQuery(text, { includeInactive, today: LAB_TODAY, data: PRACTICE.students, grades: PRACTICE.grades, att: PRACTICE.att, sec: PRACTICE.sec, mst: PRACTICE.mst, crs: PRACTICE.crs, tch: PRACTICE.tch, ahs: PRACTICE.ahs, cse: PRACTICE.cse, fof: PRACTICE.fof, fap: PRACTICE.fap, con: PRACTICE.con, tst: PRACTICE.tst, flg: PRACTICE.flg, restrict });
+    const out = runQuery(text, bundleOptions(PRACTICE, includeInactive, LAB_TODAY, restrict));
     setDiagnostics(out.diagnostics);
     if (out.ok && out.result && out.result.command === 'LIST' && out.result.join?.tables.length === 1 && out.result.join.tables[0] === 'GRD') {
       setLastGrd({ fails: failRecordsFromResult(out.result), source: { query: text, run: runNo, includeInactive, filterCount: filters.length, restrict } });

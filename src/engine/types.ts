@@ -21,15 +21,19 @@ export interface Student {
   cu: number; // Tchr Num (0 = none)
   sem: string; // StuEmail (invented)
   cns: number; // Counselor, a staff number (invented)
-  lf: string; // LangFlu code (invented)
+  lf: string; // LangFlu code: 1, 2, 3 or 4 (the codes in the user's Aeries; values invented)
   tg: string; // Tag / Status ('' = active, 'I' = inactive in this lab)
 }
 
 export type Dataset = Student[];
 
-export type TableCode = 'STU' | 'GRD' | 'ATT' | 'SEC' | 'MST' | 'CRS' | 'TCH' | 'AHS' | 'IDN' | 'CSE' | 'FOF' | 'FAP' | 'CON' | 'TST' | 'FLG';
+export type TableCode = 'STU' | 'GRD' | 'ATT' | 'SEC' | 'MST' | 'CRS' | 'TCH' | 'AHS' | 'IDN' | 'CSE' | 'FOF' | 'FAP' | 'CON' | 'TST' | 'FLG' | 'ADS' | 'DSP' | 'LAC' | 'PGMS';
 
-/** One grade record: a student's class, with marks for marking periods 1 and 2. */
+/**
+ * One grade record: a student's class, with its marks. GRD has ten mark fields, M1 to M10, one per grading period
+ * (1st Prg, 1st Qtr, 2nd Prg, 2nd Qtr, 1st Sem, 3rd Prg, 3rd Qtr, 4th Prg, 4th Qtr, 2nd Sem). On the lab's today
+ * (12/05/2026) only the first three have posted, so M4 to M10 are blank and are not stored.
+ */
 export interface GradeRec {
   sc: string;
   sn: number;
@@ -37,8 +41,9 @@ export interface GradeRec {
   cn: string; // Course# (GRD.CN)
   se: number; // Section# (GRD.SE)
   tn: number; // Teacher# (GRD.TN; 0 = placeholder teacher)
-  m1: string; // Mark1, the mark for marking period 1
-  m2: string; // Mark2, the mark for marking period 2
+  m1: string; // Mark1: 1st Prg
+  m2: string; // Mark2: 1st Qtr
+  m3: string; // Mark3: 2nd Prg, the latest posted grading period on the lab's today
 }
 
 /** One attendance record: a student's all-day code on one date. */
@@ -141,6 +146,49 @@ export interface FapRec {
   ac: string; // Accommodation Detail
 }
 
+/**
+ * One discipline incident (ADS, Assertive Discipline). In Aeries ADS is keyed by Student ID (PID) and SQ, and keeps
+ * every incident from every year and school, so a count for this year needs a date condition.
+ */
+export interface AdsRec {
+  sc: string;
+  sn: number;
+  sq: number; // Seq: the incident's number within the student
+  dt: string; // Date, ISO
+  cd: string; // Code (an offense code from the SOC table)
+  scl: string; // School where the incident happened
+  gr: number; // Grade at the time
+}
+
+/** One disposition (DSP): a consequence of one incident. It links to its incident on Student ID and SQ. */
+export interface DspRec {
+  sc: string;
+  sn: number;
+  sq: number; // the incident's SQ
+  sq1: number; // Seq: the disposition's number within the incident
+  ds: string; // Disposition code
+  dy: number; // Days
+  dd: string; // Disposition date, ISO
+  ed: string; // End date, ISO, '' when none
+  st: string; // SuspTag: blank, as at CHS, which does not fill it
+}
+
+/** One language assessment record (LAC), at most one per student, keyed by Student ID. */
+export interface LacRec {
+  sc: string;
+  sn: number;
+  lt: string; // Long Term English Learner: Y or blank in this lab
+  yel: number; // Years as EL in a US School
+}
+
+/** One program status record (PGMS), at most one per student, keyed by Student ID. */
+export interface PgmsRec {
+  sc: string;
+  sn: number;
+  p1: string; // 504 Accommodation Plan: Y or blank in this lab
+  p6: string; // Homeless Program: Y or blank in this lab
+}
+
 /** One student-class record (SEC): which section a student is in. */
 export interface SecRec {
   sc: string;
@@ -197,6 +245,10 @@ export interface Bundle {
   con?: ConRec[];
   tst?: TstRec[];
   flg?: FlgRec[];
+  ads?: AdsRec[];
+  dsp?: DspRec[];
+  lac?: LacRec[];
+  pgms?: PgmsRec[];
 }
 
 /** One result row before field selection: the student, plus the joined record when there is one. */
@@ -215,6 +267,10 @@ export interface Row {
   co?: ConRec;
   ts?: TstRec;
   fl?: FlgRec;
+  ad?: AdsRec;
+  dp?: DspRec;
+  lc?: LacRec;
+  pm?: PgmsRec;
 }
 
 export interface FieldDef {
@@ -318,7 +374,7 @@ export interface JoinInfo {
   tables: TableCode[];
   table: TableCode;
   /** The words for the record the rows count, as in "12 grade records". */
-  noun: 'grade' | 'attendance' | 'contact' | 'test' | 'class' | 'student' | 'section' | 'course' | 'teacher' | 'accommodation' | 'plan' | 'flag' | 'special education' | 'combined';
+  noun: 'grade' | 'attendance' | 'contact' | 'test' | 'class' | 'student' | 'section' | 'course' | 'teacher' | 'accommodation' | 'plan' | 'flag' | 'special education' | 'incident' | 'disposition' | 'combined';
   /** The first table of the path. */
   base: TableCode;
   /** What one row means, in plain words. */
@@ -357,6 +413,10 @@ export interface RunOptions {
   con?: ConRec[];
   tst?: TstRec[];
   flg?: FlgRec[];
+  ads?: AdsRec[];
+  dsp?: DspRec[];
+  lac?: LacRec[];
+  pgms?: PgmsRec[];
   /** KEEP/SKIP practice mode: the students still in view. null or missing means no filters. */
   restrict?: ReadonlySet<string> | null;
 }

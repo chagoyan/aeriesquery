@@ -1,4 +1,5 @@
-import type { AhsRec, AhsRow, AttRec, ConRec, CseRec, FapRec, FlgRec, FofRec, Student, TstRec } from '../engine/types';
+import type { AdsRec, AhsRec, AhsRow, AttRec, ConRec, CseRec, DspRec, FapRec, FlgRec, FofRec, LacRec, PgmsRec, Student, TstRec } from '../engine/types';
+import { OTHER_SCHOOL, SUSPENSION } from '../engine/schema';
 
 /** The school year every AHS row carries. */
 export const AHS_YEAR = '2026-2027';
@@ -8,12 +9,83 @@ const UNEXCUSED = new Set(['U', 'Q', 'R', 'A', 'B']);
 
 const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
+/** Incident dates this school year, from the first day (08/13/2026) to the lab's today. Invented. */
+const YEAR_DATES = ['2026-08-13', '2026-08-27', '2026-09-10', '2026-09-24', '2026-10-08', '2026-10-22', '2026-11-05', '2026-11-19', '2026-12-03'];
+const OFFENSES = ['01', '02', '03', '04', '05', '06'];
+/** CHS dispositions that are not suspensions: Warning, Parent Conference, Counseled, Inactivity List, Saturday School, Released to Parent. */
+const OTHER_DISPOSITIONS = ['WARN', 'PC', 'COU', 'INT', 'SS', 'RP'];
+
+function addDays(isoDate: string, n: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Discipline for one student: ADS incidents and their DSP dispositions. Everything is invented and chosen by student
+ * number; the disposition codes are CHS's. This year's CHS incidents number 0, 1, 2, 4 or 5. A suspension incident has
+ * a PC (Parent Conference) disposition and a SUS disposition, so counting DSP rows without IF DSP.DS = SUS counts the PC too. For a student
+ * with a second suspension this year, that suspension was extended: it has two SUS dispositions, so counting SUS
+ * dispositions counts the incident twice, and one row per incident needs BY STU.ID ADS.SQ. SuspTag is blank, as at
+ * CHS. Some students also have an incident from last school year (at CHS, or at
+ * another school for a ninth grader), and a few have one this year at another school before they came to CHS, so a
+ * count for this year at CHS needs both IF ADS.DT >= 08/13/2026 and ADS.SCL = 80. Pure.
+ */
+function discipline(s: Student): { ads: AdsRec[]; dsp: DspRec[] } {
+  const sn = s.sn;
+  const n = sn % 25 === 12 ? 5 : sn % 17 === 9 ? 4 : sn % 10 === 4 ? 2 : sn % 10 === 1 || sn % 10 === 7 ? 1 : 0;
+  type Inc = { dt: string; cd: string; scl: string; gr: number; susp: boolean; extended?: boolean; other: string };
+  const incs: Inc[] = [];
+  if (sn % 6 === 2) {
+    // Last school year: at CHS for grades 10 to 12, at another school for a ninth grader.
+    incs.push({ dt: '2026-04-15', cd: '01', scl: s.gr >= 10 ? s.sc : OTHER_SCHOOL, gr: s.gr - 1, susp: sn % 12 === 2, other: 'WARN' });
+  }
+  if (sn % 29 === 7) {
+    // This year, at another school, before the student came to CHS.
+    incs.push({ dt: '2026-08-20', cd: '02', scl: OTHER_SCHOOL, gr: s.gr, susp: true, other: 'PC' });
+  }
+  // The five-incident students start on the first day, so > 08/13/2026 instead of >= misses one.
+  const i0 = n === 5 ? 0 : sn % (YEAR_DATES.length - n + 1);
+  for (let k = 0; k < n; k++) {
+    const suspended = (n >= 2 && k === 1) || (n >= 4 && k === 3) || (n === 1 && sn % 20 === 7);
+    incs.push({
+      dt: YEAR_DATES[i0 + k],
+      cd: OFFENSES[(sn + k) % OFFENSES.length],
+      scl: s.sc,
+      gr: s.gr,
+      susp: suspended,
+      extended: n >= 4 && k === 3,
+      other: OTHER_DISPOSITIONS[(sn + k) % OTHER_DISPOSITIONS.length],
+    });
+  }
+  incs.sort((a, b) => (a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0));
+  const ads: AdsRec[] = [];
+  const dsp: DspRec[] = [];
+  incs.forEach((inc, i) => {
+    const sq = i + 1;
+    ads.push({ sc: s.sc, sn, sq, dt: inc.dt, cd: inc.cd, scl: inc.scl, gr: inc.gr });
+    if (inc.susp) {
+      const dy = 1 + ((sn + i) % 3);
+      dsp.push({ sc: s.sc, sn, sq, sq1: 1, ds: 'PC', dy: 0, dd: inc.dt, ed: '', st: '' });
+      dsp.push({ sc: s.sc, sn, sq, sq1: 2, ds: SUSPENSION, dy, dd: addDays(inc.dt, 1), ed: addDays(inc.dt, dy), st: '' });
+      if (inc.extended) {
+        // The suspension was extended by two more days, recorded as a second SUS disposition.
+        dsp.push({ sc: s.sc, sn, sq, sq1: 3, ds: SUSPENSION, dy: 2, dd: addDays(inc.dt, dy + 1), ed: addDays(inc.dt, dy + 2), st: '' });
+      }
+    } else {
+      dsp.push({ sc: s.sc, sn, sq, sq1: 1, ds: inc.other, dy: 0, dd: inc.dt, ed: '', st: '' });
+    }
+  });
+  return { ads, dsp };
+}
+
 /**
  * Derives the Tier II tables from a student list and its attendance records, so every table agrees with the others.
  * Everything is invented and deterministic (chosen by student number). AHS days enrolled and present come from the
  * seeded history when a student has a row there; otherwise 76 days enrolled and the absences found in ATT.
  * CSE and FOF rows have a blank exit date while the record is active. A few students have an ended 504 plan before
- * their active one; each FAP accommodation carries the number of the plan it belongs to. Pure.
+ * their active one; each FAP accommodation carries the number of the plan it belongs to. ADS, DSP, LAC and PGMS (the
+ * other Tier II tables) are described where they are built. Pure.
  */
 export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[] = []) {
   const histBy = new Map(history.map((h) => [`${h.sc}\u0001${h.sn}`, h]));
@@ -27,7 +99,29 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
   const con: ConRec[] = [];
   const tst: TstRec[] = [];
   const flg: FlgRec[] = [];
+  const ads: AdsRec[] = [];
+  const dsp: DspRec[] = [];
+  const lac: LacRec[] = [];
+  const pgms: PgmsRec[] = [];
   for (const s of students) {
+    const d = discipline(s);
+    ads.push(...d.ads);
+    dsp.push(...d.dsp);
+
+    // Language assessment (LAC): only students who were assessed, that is IFEP (2), EL (3) and RFEP (4) here. Long Term
+    // English Learner is Y for an English learner with 6 or more years in US schools (a simplification of the state rule).
+    if (s.lf === '2' || s.lf === '3' || s.lf === '4') {
+      const yel = s.lf === '3' ? 2 + (s.sn % 9) : s.lf === '4' ? 3 + (s.sn % 4) : 0;
+      lac.push({ sc: s.sc, sn: s.sn, lt: s.lf === '3' && yel >= 6 ? 'Y' : '', yel });
+    }
+
+    // Program status (PGMS): 504 Accommodation Plan (P1) is Y exactly for the students with an active 504 plan in FOF
+    // below; Homeless Program (P6) is Y for a few others. A few records have both blank (programs that ended), so a Y/N
+    // column needs IF PGMS.P6 = Y, not just a PGMS record.
+    const p1 = s.sn % 11 === 3 ? 'Y' : '';
+    const p6 = s.sn % 14 === 6 ? 'Y' : '';
+    if (p1 || p6 || s.sn % 14 === 13) pgms.push({ sc: s.sc, sn: s.sn, p1, p6 });
+
     const key = `${s.sc}\u0001${s.sn}`;
     const mine = attBy.get(key) ?? [];
     const tardies = mine.filter((a) => TARDY.has(a.al)).length;
@@ -92,5 +186,5 @@ export function buildTier2(students: Student[], att: AttRec[], history: AhsRec[]
       fof.push({ sc: s.sc, sn: s.sn, plan: 1, mt: 'I', sd: '', ed: '', md: iso(2026, 11, 2 + (s.sn % 20)), rd: '' });
     }
   }
-  return { ahs, cse, fof, fap, con, tst, flg };
+  return { ahs, cse, fof, fap, con, tst, flg, ads, dsp, lac, pgms };
 }

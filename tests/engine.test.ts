@@ -48,9 +48,9 @@ describe('LIST STU basics', () => {
     expect(run('LIST STU LN LN LN').result!.columns.map((c) => c.heading)).toEqual(['Last Name', 'Last Name1', 'Last Name2']);
   });
 
-  it('heads a TOTAL count column Count', () => {
-    expect(run('TOTAL STU GR BY GR').result!.columns.map((c) => c.heading)).toEqual(['Grade', 'Count']);
-    expect(run('TOTAL STU').result!.columns.map((c) => c.heading)).toEqual(['Count']);
+  it('heads a TOTAL result Total Rcds first, then field codes, as Aeries does', () => {
+    expect(run('TOTAL STU GR BY GR').result!.columns.map((c) => c.heading)).toEqual(['Total Rcds', 'GR']);
+    expect(run('TOTAL STU').result!.columns.map((c) => c.heading)).toEqual(['Total Rcds']);
   });
 
   it('includes inactive students (TG = I) when the checkbox is on', () => {
@@ -196,56 +196,56 @@ describe('IF conditions (Aeries examples and operators)', () => {
 describe('TOTAL', () => {
   it('counts by one field (TOTAL STU GR BY GR)', () => {
     const out = run('TOTAL STU GR BY GR');
-    expect(codes(out)).toEqual(['GR', 'Count']);
+    expect(codes(out)).toEqual(['Total Rcds', 'GR']);
     expect(table(out)).toEqual([
-      ['9', '2'],
-      ['10', '4'],
-      ['11', '3'],
-      ['12', '4'],
+      ['2', '9'],
+      ['4', '10'],
+      ['3', '11'],
+      ['4', '12'],
     ]);
   });
 
   it('counts by two fields (TOTAL STU CU GR BY CU GR)', () => {
     expect(table(run('TOTAL STU CU GR BY CU GR'))).toEqual([
-      ['0', '9', '2'],
-      ['0', '12', '1'],
-      ['11', '10', '2'],
-      ['11', '11', '1'],
-      ['11', '12', '2'],
-      ['12', '10', '1'],
-      ['12', '11', '2'],
-      ['12', '12', '1'],
-      ['21', '10', '1'],
+      ['2', '0', '9'],
+      ['1', '0', '12'],
+      ['2', '11', '10'],
+      ['1', '11', '11'],
+      ['2', '11', '12'],
+      ['1', '12', '10'],
+      ['2', '12', '11'],
+      ['1', '12', '12'],
+      ['1', '21', '10'],
     ]);
   });
 
   it('totals students per teacher/counselor (Aeries example)', () => {
     expect(table(run('TOTAL STU CU BY CU'))).toEqual([
-      ['0', '3'],
-      ['11', '5'],
-      ['12', '4'],
-      ['21', '1'],
+      ['3', '0'],
+      ['5', '11'],
+      ['4', '12'],
+      ['1', '21'],
     ]);
   });
 
   it('applies IF before grouping, and supports reverse order', () => {
     expect(table(run('TOTAL STU GR BY GR DESC'))).toEqual([
-      ['12', '4'],
-      ['11', '3'],
-      ['10', '4'],
-      ['9', '2'],
+      ['4', '12'],
+      ['3', '11'],
+      ['4', '10'],
+      ['2', '9'],
     ]);
     expect(table(run('TOTAL STU GR BY GR IF SX = F'))).toEqual([
-      ['9', '1'],
-      ['10', '2'],
-      ['11', '2'],
-      ['12', '2'],
+      ['1', '9'],
+      ['2', '10'],
+      ['2', '11'],
+      ['2', '12'],
     ]);
   });
 
   it('TOTAL STU with no fields is one overall count, with or without IF', () => {
     const all = run('TOTAL STU');
-    expect(codes(all)).toEqual(['Count']);
+    expect(codes(all)).toEqual(['Total Rcds']);
     expect(table(all)).toEqual([['13']]);
     expect(table(run('TOTAL STU IF GR = 12'))).toEqual([['4']]);
     expect(table(run('TOTAL STU', { includeInactive: true }))).toEqual([['15']]);
@@ -404,10 +404,10 @@ describe('same engine, second data set', () => {
     expect(col(run('LIST STU ID IF CU = 0', { data: FIX_B }), 'ID')).toEqual(['30002', '30004', '30008']);
     expect(col(run('LIST STU ID IF CU < 11', { data: FIX_B }), 'ID')).toEqual(['30002', '30007', '30004', '30005', '30008', '30003', '30001', '30006']);
     expect(table(run('TOTAL STU GR BY GR', { data: FIX_B }))).toEqual([
-      ['9', '1'],
-      ['10', '2'],
-      ['11', '3'],
-      ['12', '3'],
+      ['1', '9'],
+      ['2', '10'],
+      ['3', '11'],
+      ['3', '12'],
     ]);
   });
 });

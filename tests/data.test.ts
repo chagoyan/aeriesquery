@@ -5,7 +5,8 @@ import { LAB_TODAY } from '../src/data/helpers';
 import { GRADES } from '../src/data/grades';
 import { ATTENDANCE } from '../src/data/attendance';
 import { CHECK_ATT, CHECK_GRADES } from '../src/data/checkBundle';
-import { ABS_CODES } from '../src/engine/schema';
+import { ABS_CODES, MARKS } from '../src/engine/schema';
+import { PRACTICE } from '../src/data/bundles';
 
 // Structural checks written with plain array code, not the query engine.
 describe('bundled practice data', () => {
@@ -98,13 +99,32 @@ describe('Phase 2 practice data: grades', () => {
       seen.add(k);
     }
   });
-  it('marks come from the seeded set, with F, D, I, A and A- all present', () => {
-    const ok = new Set(['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F', 'I']);
+  it('M1 and M2 come from the seeded set, with F, D, IP, A and A- all present', () => {
+    const ok = new Set(['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F', 'IP', '']);
     expect(GRADES.every((g) => ok.has(g.m1) && ok.has(g.m2))).toBe(true);
     const m1 = new Set(GRADES.map((g) => g.m1));
-    for (const m of ['A', 'A-', 'D', 'F', 'I']) expect(m1.has(m), m).toBe(true);
+    for (const m of ['A', 'A-', 'D', 'F', 'IP']) expect(m1.has(m), m).toBe(true);
   });
-  it('has a student with exactly two F marks in marking period 1, so the grid shows two rows for one student', () => {
+  it('M3 (2nd Prg) uses the whole mark list of the user\'s Aeries, including A+, D+, D-, F- and IP', () => {
+    expect(GRADES.every((g) => g.m3 === '' || MARKS.includes(g.m3))).toBe(true);
+    const m3 = new Set(GRADES.map((g) => g.m3));
+    for (const m of ['A+', 'D+', 'D-', 'F', 'F-', 'IP']) expect(m3.has(m), m).toBe(true);
+  });
+  it('a spring class (MST.SM = S) has no marks yet, and every other class has M1, M2 and M3', () => {
+    const term = new Map(PRACTICE.mst!.map((m) => [`${m.sc}-${m.se}`, m.sm]));
+    const spring = PRACTICE.grades.filter((g) => term.get(`${g.sc}-${g.se}`) === 'S');
+    expect(spring.length).toBeGreaterThan(10);
+    expect(spring.every((g) => g.m1 === '' && g.m2 === '' && g.m3 === '')).toBe(true);
+    const other = PRACTICE.grades.filter((g) => term.get(`${g.sc}-${g.se}`) !== 'S');
+    expect(other.every((g) => g.m1 !== '' && g.m2 !== '' && g.m3 !== '')).toBe(true);
+  });
+  it('has a student whose only failing M3 mark is F-, and one with four failing M3 marks', () => {
+    const fails = new Map<string, string[]>();
+    for (const g of GRADES) if (g.m3 === 'F' || g.m3 === 'F-') fails.set(`${g.sc}-${g.sn}`, [...(fails.get(`${g.sc}-${g.sn}`) ?? []), g.m3]);
+    expect([...fails.values()].some((m) => m.length === 1 && m[0] === 'F-')).toBe(true);
+    expect([...fails.values()].some((m) => m.length >= 4)).toBe(true);
+  });
+  it('has a student with exactly two F marks in 1st Prg (M1), so the grid shows two rows for one student', () => {
     const fs = new Map<string, number>();
     for (const g of GRADES) if (g.m1 === 'F') fs.set(`${g.sc}-${g.sn}`, (fs.get(`${g.sc}-${g.sn}`) ?? 0) + 1);
     expect([...fs.values()].some((n) => n === 2)).toBe(true);

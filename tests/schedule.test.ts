@@ -114,7 +114,7 @@ describe('table chains', () => {
   });
   it('TOTAL counts classes per period and per teacher', () => {
     const byPd = run('TOTAL STU SEC MST MST.PD BY MST.PD');
-    expect(byPd.result!.rows.reduce((n, r) => n + Number(r.cells[1]), 0)).toBe(byPd.result!.join!.records);
+    expect(byPd.result!.rows.reduce((n, r) => n + Number(r.cells[0]), 0)).toBe(byPd.result!.join!.records);
     const t = run('TOTAL STU SEC MST TCH TCH.TE BY TCH.TE IF MST.SM = S');
     expect(t.result!.rows.length).toBeGreaterThan(0);
   });

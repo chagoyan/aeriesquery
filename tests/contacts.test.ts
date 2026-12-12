@@ -49,7 +49,7 @@ describe('CON, TST and FLG', () => {
   it('TOTAL counts students per ELPAC level', () => {
     const out = run('TOTAL STU TST TST.PL BY TST.PL IF TST.ID = ELPAC AND TST.PT = 0');
     expect(out.ok).toBe(true);
-    const sum = rows(out).reduce((n, r) => n + Number(r[1]), 0);
+    const sum = rows(out).reduce((n, r) => n + Number(r[0]), 0);
     expect(sum).toBe(run('LIST STU TST STU.SN IF TST.ID = ELPAC AND TST.PT = 0').result!.rows.length);
   });
   it('flags exist for some students and hold no health details', () => {

@@ -1,4 +1,5 @@
 import type {
+  Bundle,
   Cond,
   Diagnostic,
   FieldDef,
@@ -9,6 +10,7 @@ import type {
   Query,
   JoinInfo,
   MathNode,
+  DspRec,
   MstRec,
   SecRec,
   TableCode,
@@ -21,7 +23,7 @@ import type {
   Row,
   Student,
 } from './types';
-import { ABS_CODES, FIELDS_BY_TABLE, isoToUs, linkIndex, LIST_STU_FIELDS, usToIso } from './schema';
+import { ABS_CODES, FIELDS_BY_TABLE, isoToUs, linkIndex, LIST_STU_FIELDS, TABLE_BY_CODE, usToIso } from './schema';
 
 /** A runtime error in a query, shown like an Aeries/SQL error (for example divide by zero). */
 export class QueryError extends Error {}
@@ -218,7 +220,8 @@ function columnFor(ref: FieldRef): Column {
   return { code: ref.label, description: `${ref.field.description} (${ref.fn.toLowerCase()})`, type: 'number' };
 }
 
-const COUNT_COLUMN: Column = { code: 'Count', description: 'Number of records', type: 'number' };
+/** The TOTAL count column. Aeries heads it Total Rcds and shows it first (Official: the user's TOTAL STU GR BY GR, 12/11/2026). */
+const TOTAL_COLUMN: ResultColumn = { code: 'Total Rcds', description: 'Number of records', heading: 'Total Rcds', type: 'number' };
 
 /** Shown with LIST STU and no fields (Official: the user's LIST STU headings, 225 columns, 12/08/2026). */
 const ALL_STU_NOTE = `In Aeries, LIST STU with no fields lists every student field, more than 200 columns from School to Date Timestamp. The lab lists the ${LIST_STU_FIELDS.length} it simulates, in the same order.`;
@@ -226,15 +229,28 @@ const ALL_STU_NOTE = `In Aeries, LIST STU with no fields lists every student fie
 /**
  * Aeries heads each column with the field description, and numbers a description that repeats: STU has three
  * fields described Extn, headed Extn, Extn1 and Extn2 (Official: the user's LIST STU headings and Db Defs). A math
- * column keeps the expression and the TOTAL count column is Count (Simulator-assumed).
+ * column keeps the expression (Simulator-assumed).
  */
 export function withHeadings(columns: Column[]): ResultColumn[] {
+  return numbered(columns, (c) => (c.description === 'Calculated' ? c.code : c.description));
+}
+
+/**
+ * A TOTAL result heads its field columns with the field code, without the table: TOTAL STU GR BY GR is headed GR, and
+ * TOTAL STU ADS DSP DSP.DS BY DSP.DS is headed DS (Official: the user's TOTAL results, 12/11/2026). Numbering a code
+ * that repeats is Simulator-assumed, as for LIST.
+ */
+export function totalHeadings(columns: Column[]): ResultColumn[] {
+  return numbered(columns, (c) => c.code.replace(/^([A-Z]{3,4})\.(?=.)/, (m, t: string) => (TABLE_BY_CODE[t] ? '' : m)));
+}
+
+function numbered(columns: Column[], base: (c: Column) => string): ResultColumn[] {
   const seen = new Map<string, number>();
   return columns.map((c) => {
-    const base = c.description === 'Calculated' || c === COUNT_COLUMN ? c.code : c.description;
-    const n = seen.get(base) ?? 0;
-    seen.set(base, n + 1);
-    return { ...c, heading: n === 0 ? base : `${base}${n}` };
+    const b = base(c);
+    const n = seen.get(b) ?? 0;
+    seen.set(b, n + 1);
+    return { ...c, heading: n === 0 ? b : `${b}${n}` };
   });
 }
 
@@ -275,12 +291,16 @@ const GRAIN: Record<string, { noun: JoinInfo['noun']; grain: string }> = {
   TST: { noun: 'test', grain: 'one row per test record (one student, one test part)' },
   FLG: { noun: 'flag', grain: 'one row per red flag (one flagged table for one student)' },
   CSE: { noun: 'special education', grain: 'one row per special education record' },
+  ADS: { noun: 'incident', grain: 'one row per discipline incident (one incident for one student)' },
+  DSP: { noun: 'disposition', grain: 'one row per disposition (one consequence of one incident)' },
 };
-/** Tables that can give a student more than one row. FAP repeats within its FOF plan, so it replaces FOF. */
-const MANY: TableCode[] = ['GRD', 'ATT', 'SEC', 'FOF', 'FAP', 'CON', 'TST', 'FLG', 'CSE'];
+/** Tables that can give a student more than one row. FAP repeats within its FOF plan and DSP within its ADS incident, so each replaces its parent. */
+const MANY: TableCode[] = ['GRD', 'ATT', 'SEC', 'FOF', 'FAP', 'CON', 'TST', 'FLG', 'CSE', 'ADS', 'DSP'];
 function manyTables(tables: TableCode[]): TableCode[] {
-  const m = tables.filter((t) => MANY.includes(t));
-  return m.includes('FAP') ? m.filter((t) => t !== 'FOF') : m;
+  let m = tables.filter((t) => MANY.includes(t));
+  if (m.includes('FAP')) m = m.filter((t) => t !== 'FOF');
+  if (m.includes('DSP')) m = m.filter((t) => t !== 'ADS');
+  return m;
 }
 function stuGrain(tables: TableCode[]): { noun: JoinInfo['noun']; grain: string } {
   const many = manyTables(tables);
@@ -307,6 +327,7 @@ const NO_STUDENT: Student = { sc: '', sn: 0, id: 0, ln: '', fn: '', mn: '', sx: 
  * IDN.ID; every Student ID here belongs to one student, so school plus student number gives the same rows. SEC reaches MST through the school and
  * section (SC, SE), MST reaches CRS through the course (CN) and TCH through the school and teacher (SC, TN). GRD
  * carries its own CN and TN, so CRS and TCH can follow it. A row with no matching record is dropped, so a student with no related records gives no rows.
+ * ADS, LAC and PGMS link on Student ID too (ADS.PID, LAC.ID, PGMS.ID), and DSP follows ADS on the incident (PID, SQ).
  * The Include Inactive box limits the STU side only (Simulator-assumed).
  */
 function buildRows(q: Query, opts: RunOptions): Row[] {
@@ -415,6 +436,26 @@ function buildRows(q: Query, opts: RunOptions): Row[] {
     } else if (t === 'FLG') {
       const by = group(opts.flg);
       for (const r of rows) for (const fl of by.get(key(r.s.sc, r.s.sn)) ?? []) next.push({ ...r, fl });
+    } else if (t === 'ADS') {
+      // ADS links to the student on Student ID (ADS.PID); every Student ID here belongs to one student. Incidents come in
+      // date order, then by SQ.
+      const by = group(opts.ads);
+      for (const r of rows) {
+        const ads = [...(by.get(key(r.s.sc, r.s.sn)) ?? [])].sort((x, y) => (x.dt < y.dt ? -1 : x.dt > y.dt ? 1 : 0) || x.sq - y.sq);
+        for (const ad of ads) next.push({ ...r, ad });
+      }
+    } else if (t === 'DSP') {
+      // DSP follows ADS, and each disposition belongs to one incident: same student and SQ (Db Defs links DSP to ADS on PID and SQ).
+      const incKey = (x: { sc: string; sn: number; sq: number }) => `${key(x.sc, x.sn)}\u0001${x.sq}`;
+      const by = new Map<string, DspRec[]>();
+      for (const dp of opts.dsp ?? []) by.set(incKey(dp), [...(by.get(incKey(dp)) ?? []), dp]);
+      for (const r of rows) if (r.ad) for (const dp of [...(by.get(incKey(r.ad)) ?? [])].sort((x, y) => x.sq1 - y.sq1)) next.push({ ...r, dp });
+    } else if (t === 'LAC') {
+      const by = group(opts.lac);
+      for (const r of rows) for (const lc of by.get(key(r.s.sc, r.s.sn)) ?? []) next.push({ ...r, lc });
+    } else if (t === 'PGMS') {
+      const by = group(opts.pgms);
+      for (const r of rows) for (const pm of by.get(key(r.s.sc, r.s.sn)) ?? []) next.push({ ...r, pm });
     } else if (t === 'FAP') {
       // FAP follows FOF, and each accommodation belongs to one plan: same school, student number and plan number. The plan
       // number stands in for SQ (Db Defs links FAP to FOF on ID and SQ), so a student's ended plan never lends its
@@ -482,7 +523,7 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
     const rows: ResultRow[] = base.length > 0 ? [{ cells: [String(base.length)], sortKeys: [base.length] }] : [];
     return finish({
       command: 'TOTAL',
-      columns: withHeadings([COUNT_COLUMN]),
+      columns: [TOTAL_COLUMN],
       rows,
       includeInactive: opts.includeInactive,
     });
@@ -504,10 +545,37 @@ export function evaluate(q: Query, opts: RunOptions): ResultSet {
   });
   return finish({
     command: 'TOTAL',
-    columns: withHeadings([...q.fields.map(columnFor), COUNT_COLUMN]),
-    rows: grouped.map((g) => ({ cells: [...g.cells, String(g.n)], sortKeys: [...g.keys, g.n] })),
+    columns: [TOTAL_COLUMN, ...totalHeadings(q.fields.map(columnFor))],
+    rows: grouped.map((g) => ({ cells: [String(g.n), ...g.cells], sortKeys: [g.n, ...g.keys] })),
     includeInactive: opts.includeInactive,
   });
+}
+
+/** The run options for a data bundle: every table it has, plus the settings. */
+export function bundleOptions(b: Bundle, includeInactive: boolean, today: string, restrict?: ReadonlySet<string> | null): RunOptions {
+  return {
+    includeInactive,
+    today,
+    data: b.students,
+    grades: b.grades,
+    att: b.att,
+    sec: b.sec,
+    mst: b.mst,
+    crs: b.crs,
+    tch: b.tch,
+    ahs: b.ahs,
+    cse: b.cse,
+    fof: b.fof,
+    fap: b.fap,
+    con: b.con,
+    tst: b.tst,
+    flg: b.flg,
+    ads: b.ads,
+    dsp: b.dsp,
+    lac: b.lac,
+    pgms: b.pgms,
+    restrict,
+  };
 }
 
 /** Parse, validate and run a query. Typed and clicked queries both come through here. */

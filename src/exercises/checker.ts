@@ -1,4 +1,4 @@
-import { runQuery } from '../engine/evaluator';
+import { bundleOptions, runQuery } from '../engine/evaluator';
 import type { Bundle, Dataset, ResultSet, RunOutput } from '../engine/types';
 import type { Step } from './exercises';
 
@@ -43,7 +43,7 @@ export function checkStep(step: Step, text: string, includeInactive: boolean, da
 
   for (let d = 0; d < datasets.length; d++) {
     const b = asBundle(datasets[d]);
-    const learner: RunOutput = runQuery(text, { includeInactive, today, data: b.students, grades: b.grades, att: b.att, sec: b.sec, mst: b.mst, crs: b.crs, tch: b.tch, ahs: b.ahs, cse: b.cse, fof: b.fof, fap: b.fap, con: b.con, tst: b.tst, flg: b.flg });
+    const learner: RunOutput = runQuery(text, bundleOptions(b, includeInactive, today));
     if (!learner.ok || !learner.result) {
       const first = learner.diagnostics.find((x) => x.severity === 'error');
       return { pass: false, message: `Fix the error first: ${first ? first.message : 'the query does not run.'}` };
@@ -51,7 +51,7 @@ export function checkStep(step: Step, text: string, includeInactive: boolean, da
     if (needsInactive && !includeInactive) {
       return { pass: false, message: 'This step needs the Include Inactive Students box ticked. Tick it and run the query again.' };
     }
-    const expected = runQuery(step.solution, { includeInactive: needsInactive, today, data: b.students, grades: b.grades, att: b.att, sec: b.sec, mst: b.mst, crs: b.crs, tch: b.tch, ahs: b.ahs, cse: b.cse, fof: b.fof, fap: b.fap, con: b.con, tst: b.tst, flg: b.flg });
+    const expected = runQuery(step.solution, bundleOptions(b, needsInactive, today));
     if (!expected.ok || !expected.result) {
       return { pass: false, message: 'This exercise could not be checked (its reference query does not run).' };
     }

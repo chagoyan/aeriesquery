@@ -119,7 +119,9 @@ function resolveRef(tok: Token, idx: number, ctx: Ctx): FieldRef | Diagnostic {
   }
   let table: TableCode = ctx.path[0];
   let rest = t;
-  const q = /^([A-Z]{3})\.(.+)$/.exec(t);
+  const q4 = /^([A-Z]{3,4})\.(.+)$/.exec(t);
+  // A four-letter prefix is a table only when it is one (PGMS); otherwise the text is read as before.
+  const q = q4 && (q4[1].length === 3 || TABLE_BY_CODE[q4[1]]) ? q4 : null;
   if (q) {
     const tc = q[1];
     const def = TABLE_BY_CODE[tc];
@@ -554,7 +556,7 @@ export function parseQuery(text: string): ParseOutput {
         right = { kind: 'literal', text: inner, blank: inner.trim() === '' };
       } else {
         const u = up(vt);
-        const qm = /^([A-Z]{3})\.(.+)$/.exec(u);
+        const qm = /^([A-Z]{3,4})\.(.+)$/.exec(u);
         let rf: FieldDef | undefined;
         if (qm && TABLE_BY_CODE[qm[1]]) {
           // TABLE.FIELD with a real table code is a field reference, so it gets the same checks as a field in the field

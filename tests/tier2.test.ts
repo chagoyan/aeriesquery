@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runQuery } from '../src/engine/evaluator';
+import { bundleOptions, runQuery } from '../src/engine/evaluator';
 import { CHECK, PRACTICE } from '../src/data/bundles';
 import { HISTORY } from '../src/data/history';
 import { LAB_TODAY } from '../src/data/helpers';
@@ -10,7 +10,7 @@ import { EXERCISES } from '../src/exercises/exercises';
 import { checkStep } from '../src/exercises/checker';
 
 function run(q: string, b: Bundle = PRACTICE, includeInactive = false): RunOutput {
-  return runQuery(q, { includeInactive, today: LAB_TODAY, data: b.students, grades: b.grades, att: b.att, sec: b.sec, mst: b.mst, crs: b.crs, tch: b.tch, ahs: b.ahs, cse: b.cse, fof: b.fof, fap: b.fap, con: b.con, tst: b.tst, flg: b.flg });
+  return runQuery(q, bundleOptions(b, includeInactive, LAB_TODAY));
 }
 const rows = (o: RunOutput) => o.result!.rows.map((r) => r.cells);
 const err = (q: string) => run(q).diagnostics.find((d) => d.severity === 'error');
@@ -30,7 +30,7 @@ describe('STU to TCH', () => {
   });
   it('TOTAL STU TCH counts students per teacher', () => {
     const o = run('TOTAL STU TCH TCH.TE BY TCH.TE');
-    const sum = rows(o).reduce((n, r) => n + Number(r[1]), 0);
+    const sum = rows(o).reduce((n, r) => n + Number(r[0]), 0);
     expect(sum).toBe(run('LIST STU TCH TCH.TE').result!.rows.length);
   });
 });
@@ -76,8 +76,10 @@ describe('start-anywhere paths', () => {
   });
   it('relatedAfter depends on the path', () => {
     expect(relatedAfter(['STU'])).toContain('TCH');
-    expect(relatedAfter(['STU', 'TCH'])).toEqual(['ATT', 'GRD', 'SEC', 'AHS', 'IDN', 'CSE', 'FOF', 'CON', 'TST', 'FLG']);
-    expect(relatedAfter(['STU', 'SEC', 'MST', 'TCH'])).toEqual(['CRS', 'ATT', 'GRD', 'AHS', 'IDN', 'CSE', 'FOF', 'CON', 'TST', 'FLG']);
+    expect(relatedAfter(['STU', 'TCH'])).toEqual(['ATT', 'GRD', 'SEC', 'AHS', 'IDN', 'CSE', 'FOF', 'CON', 'TST', 'FLG', 'ADS', 'LAC', 'PGMS']);
+    expect(relatedAfter(['STU', 'SEC', 'MST', 'TCH'])).toEqual(['CRS', 'ATT', 'GRD', 'AHS', 'IDN', 'CSE', 'FOF', 'CON', 'TST', 'FLG', 'ADS', 'LAC', 'PGMS']);
+    expect(relatedAfter(['STU', 'ADS'])).toContain('DSP');
+    expect(relatedAfter(['STU'])).not.toContain('DSP');
     expect(relatedAfter(['CRS'])).toEqual(['MST']);
     expect(relatedAfter(['TCH'])).toEqual(['MST']);
     expect(relatedAfter(['MST', 'CRS'])).toEqual(['TCH']);
@@ -119,13 +121,13 @@ describe('the ? description suffix', () => {
     expect(rows(a)[0]).toEqual(['U', 'Unexcused']);
   });
   it('unqualified in a one-table query', () => {
-    const o = run('LIST STU LN LF LF? IF LF = L');
-    expect(rows(o)[0][2]).toBe('English learner');
+    const o = run('LIST STU LN LF LF? IF LF = 3');
+    expect(rows(o)[0][2]).toBe('English Learner (EL)');
   });
   it('is refused where it cannot work', () => {
     expect(err('LIST STU ID BD?')?.message).toMatch(/BD\? has no description list/);
     expect(err('LIST STU LN? ')?.message).toMatch(/no description list/);
-    expect(err('LIST STU LF IF LF? = L')?.message).toMatch(/cannot be used after IF/);
+    expect(err('LIST STU LF IF LF? = 3')?.message).toMatch(/cannot be used after IF/);
     expect(err('LIST STU LF BY LF?')?.message).toMatch(/cannot be used after BY/);
     expect(err('TOTAL STU LF? BY LF?')?.message).toMatch(/cannot be used after BY/);
   });

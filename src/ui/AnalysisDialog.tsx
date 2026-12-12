@@ -68,7 +68,7 @@ export function AnalysisDialog({ view, source, window: win, onClose }: Props) {
           </p>
         ) : !rows ? (
           <p className="exercise-note try" role="status" data-testid="analysis-warning">
-            <strong>No students are flagged.</strong> The panel only flags from the step 1 result: exactly the F marks in marking period 1 (LIST STU GRD ... IF GRD.M1 = F).
+            <strong>No students are flagged.</strong> The panel only flags from the step 1 result: exactly the F marks in 1st Prg (LIST STU GRD ... IF GRD.M1 = F).
             Your last result is not that: {view.check.extra} record{view.check.extra === 1 ? ' in it is' : 's in it are'} not M1 = F, and {view.check.missing} F record
             {view.check.missing === 1 ? ' is' : 's are'} missing. Run the step 1 query again, then reopen this panel.
           </p>
@@ -131,7 +131,7 @@ export function AnalysisDialog({ view, source, window: win, onClose }: Props) {
             AHS.EN. Official Aeries percentage queries calculate <span className="mono">(( 1.0 * AHS.PR/AHS.EN * 100 ))</span> and guard with{' '}
             <span className="mono">IF AHS.EN # 0</span>. You can run that query in this lab: the practice AHS table holds the same seeded figures, so it gives the
             same percentages (the panel shows one decimal). The panel itself does its arithmetic separately from the query engine. A student with 0 days
-            enrolled shows &ldquo;n/a (0 days enrolled)&rdquo; and is never flagged. By default an F means an F in marking period 1.
+            enrolled shows &ldquo;n/a (0 days enrolled)&rdquo; and is never flagged. By default an F means an F in 1st Prg (GRD.M1).
           </p>
           <p>
             Real Aeries attendance percentages depend on how Attendance History is configured, which Aeries says should be updated nightly. Extended Student Fields

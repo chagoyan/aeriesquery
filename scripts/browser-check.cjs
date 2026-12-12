@@ -35,7 +35,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const editorR = await rect('.editor'), cardR = await rect('#exercise-card'), panelsR = await rect('.panels');
   ok(editorR.bottom < cardR.top && cardR.bottom < panelsR.top, 'exercise card sits between the Query box and the panels');
   ok((await rect('#exercise-card .step.current')).bottom <= 900, 'the current exercise step is visible without scrolling at 1280x900');
-  ok((await page.locator('#exercises .ex-list .ex-btn').count()) === 16 && (await page.locator('#exercises .ex-detail').count()) === 0, 'sidebar holds the exercise list only');
+  ok((await page.locator('#exercises .ex-list .ex-btn').count()) === 19 && (await page.locator('#exercises .ex-detail').count()) === 0, 'sidebar holds the exercise list only');
   ok(!(await page.locator('#exercise-card .narrow-only').isVisible()), '"All exercises" link is hidden on a wide screen');
   ok((await rect('[data-testid="keep-skip-panel"]')).top > (await rect('[data-panel="special"]')).bottom, 'locked KEEP/SKIP card is below the panels');
   ok((await rect('[data-panel="comparison"]')).top === (await rect('[data-panel="math"]')).top, 'Comparison and Math share a row');
@@ -121,6 +121,31 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok((await page.locator('.grid thead .th-code').first().innerText()).trim() === 'SC', 'the field code shows under the heading');
   ok(/every student field/.test(await page.getByTestId('result-note').innerText()), 'LIST STU says Aeries lists every student field');
   await closeDlg();
+  // Tier II tables: a four-letter table code, Db Defs headings, and the incident grain of ADS
+  await box.fill('LIST STU PGMS STU.ID PGMS.P1 PGMS.P6 IF PGMS.P6 = Y');
+  await run();
+  await page.waitForSelector('.grid');
+  const pgHeads = (await page.locator('.grid thead .th-name').allInnerTexts()).map((h) => h.trim());
+  ok(pgHeads.join(',') === 'Student ID,504 Accommodation Plan,Homeless Program', `PGMS heads its columns with the Db Defs descriptions (${pgHeads.join(', ')})`);
+  await closeDlg();
+  await box.fill('LIST STU GRD MST STU.ID MST.SM GRD.M3 GRD.M6');
+  await run();
+  await page.waitForSelector('.grid');
+  const grHeads = (await page.locator('.grid thead .th-name').allInnerTexts()).map((h) => h.trim());
+  ok(grHeads.join(',') === 'Student ID,Semester,Mark3,Mark6', `GRD mark fields are headed Mark3 and Mark6 (${grHeads.join(', ')})`);
+  await closeDlg();
+  // TOTAL heads the count Total Rcds, first, and the field columns with field codes, as the user's Aeries does
+  await box.fill('TOTAL STU GR BY GR');
+  await run();
+  await page.waitForSelector('.grid');
+  const totHeads = (await page.locator('.grid thead .th-name').allInnerTexts()).map((h) => h.trim());
+  ok(totHeads.join(',') === 'Total Rcds,GR', `TOTAL shows Total Rcds first and heads fields with codes (${totHeads.join(', ')})`);
+  await closeDlg();
+  await box.fill('LIST STU ADS DSP STU.ID ADS.DT DSP.DS? IF DSP.DS = SUS');
+  await run();
+  await page.waitForSelector('.grid');
+  ok(/disposition/.test(await page.locator('.dialog.results').innerText()) && /Suspension/.test(await page.locator('.grid tbody').innerText()), 'ADS DSP rows are dispositions, and DSP.DS? describes SUS as Suspension');
+  await closeDlg();
   await box.fill('LIST STU SEC STU.SN SEC.SN');
   await run();
   await page.waitForSelector('.grid');
@@ -166,7 +191,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await page.getByRole('button', { name: /Reset exercise progress/ }).click();
   let guard = 0;
   const seen = new Set();
-  while (guard++ < 100) { // 16 exercises, 43 steps: about 58 rounds counting the Next clicks
+  while (guard++ < 130) { // 19 exercises, 56 steps: about 76 rounds counting the Next clicks
     const title = await page.locator('.ex-detail h2').innerText();
     const solBtn = page.getByRole('button', { name: 'Show example solution' });
     if (!(await solBtn.count()) && (await page.locator('.question').count())) {
@@ -211,7 +236,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   }
   console.log('   exercises completed:', [...seen].join(' | '));
   const doneBadges = await page.locator('.ex-badge', { hasText: 'Done' }).count();
-  ok(doneBadges === 16, `exercises marked Done: ${doneBadges} of 16`);
+  ok(doneBadges === 19, `exercises marked Done: ${doneBadges} of 19`);
 
   // Phase 4: the capstone analysis panel
   await page.locator('.ex-btn', { hasText: '90% attendance' }).click();

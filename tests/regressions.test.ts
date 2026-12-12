@@ -82,8 +82,8 @@ describe('fix 1: teachers are school code plus teacher number', () => {
   });
   it('TOTAL counts students per teacher without mixing schools', () => {
     expect(cells(run('TOTAL STU TCH TCH.TE BY TCH.TE', TEACHERS))).toEqual([
-      ['Ms. Hundred', '1'],
-      ['Ms. Twohundred', '1'],
+      ['1', 'Ms. Hundred'],
+      ['1', 'Ms. Twohundred'],
     ]);
   });
   it('in the practice and check data every teacher reference resolves at its own school', () => {
