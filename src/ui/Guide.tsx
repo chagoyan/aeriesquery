@@ -99,8 +99,8 @@ export function Guide({ onOpen }: { onOpen: (tab: 'practice' | 'reference') => v
       <section className="card" id="g-exercises" aria-labelledby="g-exercises-h">
         <h2 id="g-exercises-h">Exercises</h2>
         <p>
-          The Exercises list shows each exercise with a badge: <strong>Done</strong>, <strong>Optional</strong> or <strong>Locked</strong>. A locked exercise opens when you
-          finish the one it names.
+          The Exercises list shows each exercise with a badge: <strong>Done</strong>, <strong>Optional</strong> or <strong>Locked</strong>. A finished exercise&apos;s
+          button also turns green. A locked exercise opens when you finish the one it names.
         </p>
         <ul>
           <li>

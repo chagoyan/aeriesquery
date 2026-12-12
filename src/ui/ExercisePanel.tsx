@@ -74,14 +74,26 @@ export function ExerciseList({ exId, onSelect, done, onResetProgress }: ListProp
             <li key={e.id}>
               <button
                 type="button"
-                className={`ex-btn ${e.id === exId ? 'sel' : ''}`}
+                className={['ex-btn', isDone && !e.later ? 'done' : '', e.id === exId ? 'sel' : ''].filter(Boolean).join(' ')}
                 aria-current={e.id === exId ? 'true' : undefined}
                 onClick={() => onSelect(e.id)}
               >
                 <span className="ex-num">{e.id}</span>
                 <span className="ex-title">{e.title}</span>
                 <span className="ex-badge">
-                  {e.later ? `Phase ${e.later.phase}` : locked ? 'Locked' : isDone ? 'Done' : e.optional ? 'Optional' : ''}
+                  {e.later ? (
+                    `Phase ${e.later.phase}`
+                  ) : locked ? (
+                    'Locked'
+                  ) : isDone ? (
+                    <>
+                      <span aria-hidden="true">✓ </span>Done
+                    </>
+                  ) : e.optional ? (
+                    'Optional'
+                  ) : (
+                    ''
+                  )}
                 </span>
               </button>
             </li>

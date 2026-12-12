@@ -143,6 +143,12 @@ a { color: var(--accent-ink); }
 .ex-list { list-style: none; padding: 0; margin: 0 0 .75rem; display: grid; gap: .25rem; }
 .ex-btn { width: 100%; display: grid; grid-template-columns: 1.6rem 1fr auto; gap: .4rem; align-items: center; text-align: left; font: inherit; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: .35rem .5rem; cursor: pointer; }
 .ex-btn.sel { background: var(--surface-2); border-color: var(--accent); }
+/* A finished exercise: green fill and border, so it stands out in the list, not only by its "Done" label. */
+.ex-btn.done { background: var(--ok-bg); border-color: var(--ok); }
+.ex-btn.done .ex-num, .ex-btn.done .ex-badge { color: var(--ok); }
+.ex-btn.done .ex-badge { font-weight: 700; }
+/* Selected and finished: keep the green, and show the selection with a thicker orange outline. */
+.ex-btn.done.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .ex-num { font-weight: 700; color: var(--accent-ink); }
 .ex-badge { font-size: .7rem; color: var(--muted); }
 .ex-card-head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; }

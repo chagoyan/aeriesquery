@@ -36,6 +36,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(editorR.bottom < cardR.top && cardR.bottom < panelsR.top, 'exercise card sits between the Query box and the panels');
   ok((await rect('#exercise-card .step.current')).bottom <= 900, 'the current exercise step is visible without scrolling at 1280x900');
   ok((await page.locator('#exercises .ex-list .ex-btn').count()) === 19 && (await page.locator('#exercises .ex-detail').count()) === 0, 'sidebar holds the exercise list only');
+  ok((await page.locator('#exercises .ex-btn.done').count()) === 0, 'no exercise button is colored as done at the start');
   ok(!(await page.locator('#exercise-card .narrow-only').isVisible()), '"All exercises" link is hidden on a wide screen');
   ok((await rect('[data-testid="keep-skip-panel"]')).top > (await rect('[data-panel="special"]')).bottom, 'locked KEEP/SKIP card is below the panels');
   ok((await rect('[data-panel="comparison"]')).top === (await rect('[data-panel="math"]')).top, 'Comparison and Math share a row');
@@ -237,6 +238,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   console.log('   exercises completed:', [...seen].join(' | '));
   const doneBadges = await page.locator('.ex-badge', { hasText: 'Done' }).count();
   ok(doneBadges === 19, `exercises marked Done: ${doneBadges} of 19`);
+  const doneButtons = await page.locator('#exercises .ex-btn.done').count();
+  const fills = await page.locator('#exercises .ex-btn.done').evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).backgroundColor))]);
+  ok(doneButtons === 19 && fills.length === 1 && fills[0] !== 'rgba(0, 0, 0, 0)', `finished exercise buttons are colored: ${doneButtons} of 19, fill ${fills.join(', ')}`);
 
   // Phase 4: the capstone analysis panel
   await page.locator('.ex-btn', { hasText: '90% attendance' }).click();
