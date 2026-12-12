@@ -418,6 +418,16 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const sw2 = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(sw2 <= 376, `no horizontal page scroll on Reference at 375px (scrollWidth ${sw2})`);
 
+  // guide tab (the manual). Its links are also named Practice and Reference, so tab clicks are scoped to the tab bar.
+  await page.locator('nav.tabs').getByRole('button', { name: 'Guide', exact: true }).click();
+  const guideText = (await page.locator('.guide').innerText()).replace(/\s+/g, ' ');
+  ok(/How to use this lab/.test(guideText) && /Total Rcds/.test(guideText) && /Simulator-assumed/.test(guideText) && /Not Contains/.test(guideText), 'Guide tab shows the manual and its quick reference');
+  ok(!/\\u[0-9a-f]{4}/i.test(guideText), 'Guide shows no raw \\u escape codes');
+  const sw3 = await page.evaluate(() => document.documentElement.scrollWidth);
+  ok(sw3 <= 376, `no horizontal page scroll on Guide at 375px (scrollWidth ${sw3})`);
+  await page.locator('.guide').getByRole('button', { name: 'Reference', exact: true }).click();
+  ok(await page.locator('#field-search').isVisible(), 'the Guide\'s Reference link opens the Reference page');
+
   await page.screenshot({ path: process.env.SHOT || '/tmp/ref.png' });
   ok(errors.length === 0, 'no console/page errors ' + errors.join(' ; '));
   await browser.close();

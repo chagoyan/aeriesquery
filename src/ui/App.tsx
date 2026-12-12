@@ -6,9 +6,10 @@ import type { FilterEntry } from '../engine/filters';
 import { FilterBanner } from './FilterMode';
 import { Lab } from './Lab';
 import { Reference } from './Reference';
+import { Guide } from './Guide';
 import logoUrl from '../assets/logo-128.png';
 
-type Tab = 'practice' | 'reference';
+type Tab = 'practice' | 'guide' | 'reference';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('practice');
@@ -30,6 +31,9 @@ export function App() {
           <button type="button" className={tab === 'practice' ? 'tab on' : 'tab'} aria-current={tab === 'practice' ? 'page' : undefined} onClick={() => setTab('practice')}>
             Practice
           </button>
+          <button type="button" className={tab === 'guide' ? 'tab on' : 'tab'} aria-current={tab === 'guide' ? 'page' : undefined} onClick={() => setTab('guide')}>
+            Guide
+          </button>
           <button type="button" className={tab === 'reference' ? 'tab on' : 'tab'} aria-current={tab === 'reference' ? 'page' : undefined} onClick={() => setTab('reference')}>
             Reference
           </button>
@@ -39,6 +43,14 @@ export function App() {
         <div hidden={tab !== 'practice'}>
           <Lab filters={filters} restrict={restrict} inView={restrict ? restrict.size : null} addFilter={addFilter} resetFilters={() => setFilters([])} />
         </div>
+        {tab === 'guide' ? (
+          <Guide
+            onOpen={(t) => {
+              setTab(t);
+              window.scrollTo(0, 0);
+            }}
+          />
+        ) : null}
         {tab === 'reference' ? <Reference /> : null}
       </div>
       <footer className="foot">Fictional data &middot; Not affiliated with Aeries Software</footer>

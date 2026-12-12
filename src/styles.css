@@ -201,10 +201,14 @@ a { color: var(--accent-ink); }
 .search { width: 100%; max-width: 24rem; font: inherit; padding: .45rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); margin: .25rem 0 .75rem; }
 .table-scroll { overflow-x: auto; }
 .ref-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.guide h3 { font-size: 1rem; margin: 1rem 0 .3rem; }
+.guide-toc { columns: 2; column-gap: 2rem; margin: .5rem 0 0; }
+@media (max-width: 640px) { .guide-toc { columns: 1; } }
 .ref-table th, .ref-table td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
 .ref-table thead th { background: var(--surface-2); }
 .syntax, .sources { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
-.syntax li, .sources li { display: grid; grid-template-columns: 7.5rem 1fr; gap: .6rem; align-items: start; }
+.syntax li, .sources li { display: grid; grid-template-columns: 13.5rem 1fr; gap: .6rem; align-items: start; }
+.syntax li > .tag, .sources li > .tag { justify-self: start; }
 .syntax li p, .sources li p { margin: 0; }
 
 @media (max-width: 900px) {
@@ -243,3 +247,4 @@ a { color: var(--accent-ink); }
   content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max-content; max-width: 15rem;
   background: var(--text); color: var(--bg); font-size: .8rem; font-weight: 400; line-height: 1.35; padding: .4rem .55rem; border-radius: 6px; white-space: normal; pointer-events: none;
 }
+.guide .link-btn { margin-top: 0; padding: 0; }
